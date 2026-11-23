@@ -1,0 +1,870 @@
+{
+  "version": 5,
+  "title": "Abecedario Dactilológico 3D en Lengua de Señas Mexicana (LSM)",
+  "letters": [
+    {
+      "letter": "A",
+      "name": "A",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Puño cerrado con el dedo pulgar extendido y apoyado al costado exterior del dedo índice.",
+      "steps": [
+        "Cierra los cuatro dedos (índice, medio, anular y meñique) sobre la palma formando un puño compacto.",
+        "Coloca el pulgar recto y vertical pegado al costado exterior del dedo índice.",
+        "Mantén la palma orientada hacia el frente sin cubrir los dedos con el pulgar."
+      ],
+      "tip": "Gira la mano en 3D para notar la diferencia con la S: en la A el pulgar queda al costado del índice, no enfrente.",
+      "exampleWord": "Amigo",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Extendido lateral", "detail": "Pegado al costado del dedo índice apuntando hacia arriba." },
+        { "id": "index", "label": "Índice", "state": "Flexionado", "detail": "Doblado completamente hacia la palma." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Doblado junto al índice sobre la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado firmemente hacia la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado y alineado junto al anular en el puño." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -22, "mY": -14, "mZ": -12, "pX": -4, "dX": -4 },
+        "index": { "curl": [88, 104, 72], "spread": -2 },
+        "middle": { "curl": [88, 104, 72], "spread": 3 },
+        "ring": { "curl": [88, 104, 72], "spread": 9 },
+        "pinky": { "curl": [88, 102, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "B",
+      "name": "Be",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Los cuatro dedos extendidos y juntos apuntando hacia arriba, con el pulgar doblado sobre la palma.",
+      "steps": [
+        "Extiende completamente los dedos índice, medio, anular y meñique hacia arriba.",
+        "Junta los cuatro dedos entre sí sin dejar espacios entre ellos.",
+        "Dobla el dedo pulgar cruzándolo horizontalmente sobre el centro de la palma."
+      ],
+      "tip": "Asegúrate de que los cuatro dedos estén completamente unidos y rectos, con el pulgar plegado sobre el frente de la palma.",
+      "exampleWord": "Bien",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Cruzado en palma", "detail": "Doblado hacia adentro sobre el frente de la palma." },
+        { "id": "index", "label": "Índice", "state": "Extendido recto", "detail": "Totalmente estirado y unido al dedo medio." },
+        { "id": "middle", "label": "Medio", "state": "Extendido recto", "detail": "Estirado verticalmente en el eje central." },
+        { "id": "ring", "label": "Anular", "state": "Extendido recto", "detail": "Estirado y pegado al dedo medio y meñique." },
+        { "id": "pinky", "label": "Meñique", "state": "Extendido recto", "detail": "Estirado y unido al costado del anular." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -42, "mY": -6, "mZ": -14, "pX": -26, "dX": -10 },
+        "index": { "curl": [0, 0, 0], "spread": -2 },
+        "middle": { "curl": [0, 0, 0], "spread": 3 },
+        "ring": { "curl": [0, 0, 0], "spread": 9 },
+        "pinky": { "curl": [0, 0, 0], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "C",
+      "name": "Ce",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma lateral",
+      "defaultCamera": "iso",
+      "summary": "Dedos unidos y curvados en semicírculo frente al pulgar dibujando en 3D la silueta de una letra C.",
+      "steps": [
+        "Une los dedos índice, medio, anular y meñique.",
+        "Curva los cuatro dedos suavemente hacia adelante formando un arco superior.",
+        "Opón el pulgar curvado abajo dejando una abertura lateral en forma de C."
+      ],
+      "tip": "Observa la vista Diagonal o de Perfil en el modelo 3D: las yemas quedan abiertas formando el arco de la C sin tocar el pulgar.",
+      "exampleWord": "Casa",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Curvado inferior", "detail": "Forma la base del arco sin tocar los demás dedos." },
+        { "id": "index", "label": "Índice", "state": "En arco", "detail": "Curvado a media altura formando la parte superior de la C." },
+        { "id": "middle", "label": "Medio", "state": "En arco", "detail": "Alineado con el índice siguiendo la misma curvatura." },
+        { "id": "ring", "label": "Anular", "state": "En arco", "detail": "Curvado y pegado al dedo medio." },
+        { "id": "pinky", "label": "Meñique", "state": "En arco", "detail": "Acompaña el arco unido al dedo anular." }
+      ],
+      "pose3d": {
+        "wrist": [0, 28, 0],
+        "thumb": { "mX": -8, "mY": 24, "mZ": 12, "pX": -12, "dX": -24 },
+        "index": { "curl": [38, 52, 36], "spread": -2 },
+        "middle": { "curl": [38, 52, 36], "spread": 3 },
+        "ring": { "curl": [38, 52, 36], "spread": 9 },
+        "pinky": { "curl": [38, 52, 36], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "D",
+      "name": "De",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedo índice extendido verticalmente mientras los demás dedos se unen por las yemas con el pulgar.",
+      "steps": [
+        "Levanta únicamente el dedo índice completamente recto hacia arriba.",
+        "Curva los dedos medio, anular y meñique hacia adelante.",
+        "Une la yema del pulgar con la yema del dedo medio formando un pequeño círculo en la base."
+      ],
+      "tip": "En la vista Diagonal o de Perfil verás claramente el aro que forman el pulgar y el dedo medio junto al índice erguido.",
+      "exampleWord": "Día",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "En contacto", "detail": "Toca la punta del dedo medio cerrando el aro inferior." },
+        { "id": "index", "label": "Índice", "state": "Extendido recto", "detail": "Apunta directamente hacia arriba de forma vertical." },
+        { "id": "middle", "label": "Medio", "state": "Curvado al pulgar", "detail": "Se arquea para tocar la yema del pulgar." },
+        { "id": "ring", "label": "Anular", "state": "Curvado", "detail": "Acompaña al dedo medio cerrando el círculo." },
+        { "id": "pinky", "label": "Meñique", "state": "Curvado", "detail": "Recogido suavemente junto al dedo anular." }
+      ],
+      "pose3d": {
+        "wrist": [0, 12, 0],
+        "thumb": { "mX": -34, "mY": 20, "mZ": 10, "pX": -28, "dX": -26 },
+        "index": { "curl": [0, 0, 0], "spread": 0 },
+        "middle": { "curl": [58, 64, 46], "spread": 3 },
+        "ring": { "curl": [62, 68, 48], "spread": 9 },
+        "pinky": { "curl": [66, 72, 50], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "E",
+      "name": "E",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Los cuatro dedos flexionados en garra alta mostrando las falanges, con el pulgar recogido horizontalmente debajo.",
+      "steps": [
+        "Flexiona las articulaciones medias y superiores de los dedos índice, medio, anular y meñique en forma de garra.",
+        "Dobla el pulgar horizontalmente sobre el frente de la palma por debajo de las cuatro yemas.",
+        "Mantén una ligera separación o apoyo de las yemas sobre el borde del pulgar."
+      ],
+      "tip": "En la E los nudillos base quedan levantados y el pulgar se pliega por delante de la palma debajo de las yemas.",
+      "exampleWord": "Escuela",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Doblado inferior", "detail": "Plegado horizontalmente sobre la palma bajo las yemas." },
+        { "id": "index", "label": "Índice", "state": "En garra corta", "detail": "Doblado en sus dos falanges superiores." },
+        { "id": "middle", "label": "Medio", "state": "En garra corta", "detail": "Doblado a la misma altura que el índice." },
+        { "id": "ring", "label": "Anular", "state": "En garra corta", "detail": "Plegado junto al dedo medio." },
+        { "id": "pinky", "label": "Meñique", "state": "En garra corta", "detail": "Plegado alineado con el dedo anular." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -40, "mY": -2, "mZ": -12, "pX": -26, "dX": -14 },
+        "index": { "curl": [30, 96, 82], "spread": -2 },
+        "middle": { "curl": [30, 96, 82], "spread": 3 },
+        "ring": { "curl": [30, 96, 82], "spread": 9 },
+        "pinky": { "curl": [30, 94, 80], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "F",
+      "name": "Efe",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Índice flexionado hacia adelante en contacto con el pulgar, mientras medio, anular y meñique quedan rectos y unidos.",
+      "steps": [
+        "Extiende y junta los dedos medio, anular y meñique apuntando hacia arriba.",
+        "Dobla el dedo índice hacia adelante buscando la yema del pulgar.",
+        "Apoya la punta del pulgar sobre la yema o costado del dedo índice flexionado."
+      ],
+      "tip": "En LSM los tres dedos libres (medio, anular y meñique) permanecen juntos y rectos.",
+      "exampleWord": "Familia",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Apoyado en índice", "detail": "Se une por delante al dedo índice flexionado." },
+        { "id": "index", "label": "Índice", "state": "Flexionado", "detail": "Doblado hacia abajo encontrándose con el pulgar." },
+        { "id": "middle", "label": "Medio", "state": "Extendido recto", "detail": "Erguido y pegado al dedo anular." },
+        { "id": "ring", "label": "Anular", "state": "Extendido recto", "detail": "Erguido entre el medio y el meñique." },
+        { "id": "pinky", "label": "Meñique", "state": "Extendido recto", "detail": "Erguido y unido al costado del anular." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -22, "mY": 16, "mZ": 12, "pX": -24, "dX": -24 },
+        "index": { "curl": [56, 66, 46], "spread": 0 },
+        "middle": { "curl": [0, 0, 0], "spread": 3 },
+        "ring": { "curl": [0, 0, 0], "spread": 9 },
+        "pinky": { "curl": [0, 0, 0], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "G",
+      "name": "Ge",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma hacia ti",
+      "defaultCamera": "front",
+      "summary": "Mano horizontal con el dedo índice y el pulgar extendidos paralelos apuntando de lado.",
+      "steps": [
+        "Cierra los dedos medio, anular y meñique contra la palma.",
+        "Extiende el dedo índice y el pulgar de forma paralela.",
+        "Gira la muñeca en horizontal para que el índice apunte hacia un costado."
+      ],
+      "tip": "La letra G utiliza únicamente el índice y el pulgar; si extiendes también el dedo medio se convierte en la letra H.",
+      "exampleWord": "Gracias",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Extendido paralelo", "detail": "Apunta en la misma dirección que el índice." },
+        { "id": "index", "label": "Índice", "state": "Extendido lateral", "detail": "Totalmente estirado apuntando de lado." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Recogido contra la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Recogido contra la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Recogido contra la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 22, -82],
+        "thumb": { "mX": -14, "mY": 16, "mZ": 4, "pX": -4, "dX": -4 },
+        "index": { "curl": [0, 0, 0], "spread": 0 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "H",
+      "name": "Hache",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma hacia ti",
+      "defaultCamera": "front",
+      "summary": "Dedos índice y medio extendidos y unidos en posición horizontal junto con el pulgar.",
+      "steps": [
+        "Recoge los dedos anular y meñique sobre la palma.",
+        "Extiende los dedos índice y medio manteniéndolos pegados entre sí.",
+        "Orienta la mano horizontalmente de modo que ambos dedos apunten hacia el costado."
+      ],
+      "tip": "Es idéntica en orientación a la letra G, pero añadiendo el dedo medio extendido junto al índice.",
+      "exampleWord": "Hola",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Extendido paralelo", "detail": "Acompaña paralelamente al índice." },
+        { "id": "index", "label": "Índice", "state": "Extendido horizontal", "detail": "Recto y unido al dedo medio." },
+        { "id": "middle", "label": "Medio", "state": "Extendido horizontal", "detail": "Recto y pegado debajo del índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado hacia la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado hacia la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 22, -82],
+        "thumb": { "mX": -14, "mY": 16, "mZ": 4, "pX": -4, "dX": -4 },
+        "index": { "curl": [0, 0, 0], "spread": -2 },
+        "middle": { "curl": [0, 0, 0], "spread": 4 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "I",
+      "name": "I",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Puño cerrado con únicamente el dedo meñique extendido verticalmente hacia arriba.",
+      "steps": [
+        "Flexiona los dedos índice, medio y anular sobre la palma.",
+        "Sujeta esos tres dedos con el pulgar cruzado por delante.",
+        "Extiende el dedo meñique completamente recto apuntando hacia arriba."
+      ],
+      "tip": "La letra I es la posición inicial exacta desde la cual se traza en el aire la letra J.",
+      "exampleWord": "Idea",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Cruzado al frente", "detail": "Descansa frente a los dedos índice y medio doblados." },
+        { "id": "index", "label": "Índice", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Extendido recto", "detail": "Totalmente levantado en vertical." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -34, "mY": 26, "mZ": -8, "pX": -30, "dX": -22 },
+        "index": { "curl": [88, 102, 72], "spread": -2 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [0, 0, 0], "spread": 10 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "J",
+      "name": "Jota",
+      "type": "dynamic",
+      "categoryLabel": "Seña con movimiento",
+      "orientation": "Palma en giro",
+      "defaultCamera": "iso",
+      "summary": "Con el meñique extendido (como en la I), dibuja en el espacio 3D el gancho inferior de una letra J.",
+      "steps": [
+        "Inicia en la configuración de la letra I con el meñique levantado.",
+        "Baja la mano ligeramente y curva el movimiento hacia adentro y hacia arriba.",
+        "Termina el trazo del gancho girando suavemente la muñeca."
+      ],
+      "tip": "Observa la animación 3D: el movimiento se hace con la muñeca haciendo que la punta del meñique dibuje la J.",
+      "exampleWord": "Juntos",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Cruzado al frente", "detail": "Sostiene los tres dedos flexionados." },
+        { "id": "index", "label": "Índice", "state": "Flexionado", "detail": "Permanece cerrado durante el giro." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Permanece cerrado durante el giro." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Permanece cerrado durante el giro." },
+        { "id": "pinky", "label": "Meñique", "state": "Traza arco en J", "detail": "Extendido dibujando la curva de la letra J." }
+      ],
+      "pose3d": {
+        "wrist": [0, 10, 0],
+        "thumb": { "mX": -34, "mY": 26, "mZ": -8, "pX": -30, "dX": -22 },
+        "index": { "curl": [88, 102, 72], "spread": -2 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [0, 0, 0], "spread": 10 },
+        "motion": "arc-j"
+      }
+    },
+    {
+      "letter": "K",
+      "name": "Ka",
+      "type": "dynamic",
+      "categoryLabel": "Seña con movimiento",
+      "orientation": "Palma lateral",
+      "defaultCamera": "iso",
+      "summary": "Índice vertical, dedo medio inclinado hacia adelante con el pulgar apoyado en su base, moviendo la muñeca hacia arriba.",
+      "steps": [
+        "Extiende el dedo índice verticalmente hacia arriba.",
+        "Inclina el dedo medio hacia adelante formando una escuadra con el índice y apoya el pulgar entre ambos.",
+        "Realiza un breve movimiento ascendente de la mano."
+      ],
+      "tip": "En la vista 3D Diagonal o de Perfil se aprecia perfectamente cómo el dedo medio sale hacia adelante mientras el índice apunta arriba.",
+      "exampleWord": "Kilo",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Entre índice y medio", "detail": "Apoyado en la base interna del dedo medio." },
+        { "id": "index", "label": "Índice", "state": "Extendido vertical", "detail": "Recto apuntando hacia arriba." },
+        { "id": "middle", "label": "Medio", "state": "Inclinado a 62°", "detail": "Sale hacia adelante formando ángulo con el índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Recogido sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Recogido sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 26, 0],
+        "thumb": { "mX": -28, "mY": 16, "mZ": 4, "pX": -16, "dX": -8 },
+        "index": { "curl": [0, 0, 0], "spread": 2 },
+        "middle": { "curl": [62, 8, 4], "spread": 2 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "up-down-k"
+      }
+    },
+    {
+      "letter": "L",
+      "name": "Ele",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedo índice vertical y pulgar extendido horizontalmente formando un ángulo recto de 90 grados.",
+      "steps": [
+        "Flexiona los dedos medio, anular y meñique contra la palma.",
+        "Estira el dedo índice apuntando directamente hacia arriba.",
+        "Extiende el pulgar hacia el costado formando una letra L clara."
+      ],
+      "tip": "Mantén la palma mirando al frente para que quien te observa vea claramente el ángulo de 90 grados.",
+      "exampleWord": "Lengua",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Extendido a 90°", "detail": "Abierto horizontalmente hacia el exterior." },
+        { "id": "index", "label": "Índice", "state": "Extendido vertical", "detail": "Totalmente recto hacia arriba." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Doblado sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": 26, "mY": -6, "mZ": 0, "pX": 4, "dX": 0 },
+        "index": { "curl": [0, 0, 0], "spread": 0 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "M",
+      "name": "Eme",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Dedos hacia abajo",
+      "defaultCamera": "iso",
+      "summary": "Mano inclinada hacia abajo con los dedos índice, medio y anular extendidos y juntos.",
+      "steps": [
+        "Dobla el meñique hacia la palma y sujétalo con el pulgar.",
+        "Extiende los tres dedos (índice, medio y anular) juntos y rectos.",
+        "Inclina la muñeca hacia adelante y abajo para mostrar los tres dedos apuntando al suelo."
+      ],
+      "tip": "En LSM la M muestra 3 dedos hacia abajo (índice, medio y anular), mientras que la N muestra solo 2 dedos.",
+      "exampleWord": "Mano",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta al meñique", "detail": "Cruza sobre la palma para retener al meñique." },
+        { "id": "index", "label": "Índice", "state": "Extendido abajo", "detail": "Estirado junto al dedo medio." },
+        { "id": "middle", "label": "Medio", "state": "Extendido abajo", "detail": "Estirado en el centro de los tres dedos." },
+        { "id": "ring", "label": "Anular", "state": "Extendido abajo", "detail": "Estirado junto al dedo medio." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Recogido bajo el pulgar." }
+      ],
+      "pose3d": {
+        "wrist": [135, 0, -10],
+        "thumb": { "mX": -40, "mY": 4, "mZ": -12, "pX": -28, "dX": -18 },
+        "index": { "curl": [8, 0, 0], "spread": -2 },
+        "middle": { "curl": [8, 0, 0], "spread": 3 },
+        "ring": { "curl": [8, 0, 0], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "N",
+      "name": "Ene",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Dedos hacia abajo",
+      "defaultCamera": "iso",
+      "summary": "Mano inclinada hacia abajo con los dedos índice y medio extendidos y juntos.",
+      "steps": [
+        "Dobla los dedos anular y meñique hacia la palma y sujétalos con el pulgar.",
+        "Extiende únicamente los dedos índice y medio juntos.",
+        "Orienta la muñeca hacia abajo para mostrar los dos dedos."
+      ],
+      "tip": "Recuerda: M tiene 3 bastones (3 dedos hacia abajo) y N tiene 2 bastones (2 dedos hacia abajo).",
+      "exampleWord": "Nosotros",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta anular y meñique", "detail": "Mantiene cerrados los dos dedos exteriores." },
+        { "id": "index", "label": "Índice", "state": "Extendido abajo", "detail": "Estirado y unido al dedo medio." },
+        { "id": "middle", "label": "Medio", "state": "Extendido abajo", "detail": "Estirado y unido al dedo índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado contra la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado contra la palma." }
+      ],
+      "pose3d": {
+        "wrist": [135, 0, -10],
+        "thumb": { "mX": -38, "mY": 10, "mZ": -10, "pX": -28, "dX": -18 },
+        "index": { "curl": [8, 0, 0], "spread": -2 },
+        "middle": { "curl": [8, 0, 0], "spread": 4 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "Ñ",
+      "name": "Eñe",
+      "type": "dynamic",
+      "categoryLabel": "Seña con movimiento",
+      "orientation": "Dedos hacia abajo",
+      "defaultCamera": "iso",
+      "summary": "Misma configuración de la letra N (índice y medio hacia abajo) realizando un vaivén lateral de muñeca.",
+      "steps": [
+        "Coloca la mano exactamente en la posición de la letra N con índice y medio hacia abajo.",
+        "Mueve la muñeca suavemente de lado a lado en un breve vaivén horizontal.",
+        "El movimiento lateral representa la virgulilla sobre la letra Ñ."
+      ],
+      "tip": "La única diferencia entre N y Ñ es el movimiento: N permanece quieta y Ñ oscila de lado a lado.",
+      "exampleWord": "Niño",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta anular y meñique", "detail": "Firme sobre los dedos cerrados." },
+        { "id": "index", "label": "Índice", "state": "Extendido con vaivén", "detail": "Oscila lateralmente junto al dedo medio." },
+        { "id": "middle", "label": "Medio", "state": "Extendido con vaivén", "detail": "Oscila lateralmente junto al dedo índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [135, 0, -10],
+        "thumb": { "mX": -38, "mY": 10, "mZ": -10, "pX": -28, "dX": -18 },
+        "index": { "curl": [8, 0, 0], "spread": -2 },
+        "middle": { "curl": [8, 0, 0], "spread": 4 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "sway-n"
+      }
+    },
+    {
+      "letter": "O",
+      "name": "O",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma lateral",
+      "defaultCamera": "iso",
+      "summary": "Todos los dedos se curvan hasta unir sus yemas con la yema del pulgar formando un círculo cerrado en 3D.",
+      "steps": [
+        "Une los dedos índice, medio, anular y meñique.",
+        "Arquéalos hacia adelante hasta que sus cuatro yemas toquen la punta del pulgar.",
+        "Muestra de perfil el círculo cerrado que forma el interior de la mano."
+      ],
+      "tip": "En la vista 3D de Perfil o Diagonal puedes ver cómo las yemas tocan el pulgar cerrando el anillo de la O.",
+      "exampleWord": "Ojo",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Unido a las yemas", "detail": "Cierra el anillo tocando las puntas de los dedos." },
+        { "id": "index", "label": "Índice", "state": "En círculo", "detail": "Curvado tocando la punta del pulgar." },
+        { "id": "middle", "label": "Medio", "state": "En círculo", "detail": "Curvado junto al índice." },
+        { "id": "ring", "label": "Anular", "state": "En círculo", "detail": "Curvado junto al medio." },
+        { "id": "pinky", "label": "Meñique", "state": "En círculo", "detail": "Curvado y unido cerrando el borde exterior de la O." }
+      ],
+      "pose3d": {
+        "wrist": [0, 28, 0],
+        "thumb": { "mX": -24, "mY": 24, "mZ": 12, "pX": -26, "dX": -30 },
+        "index": { "curl": [54, 66, 46], "spread": -2 },
+        "middle": { "curl": [54, 66, 46], "spread": 3 },
+        "ring": { "curl": [54, 66, 46], "spread": 9 },
+        "pinky": { "curl": [54, 66, 46], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "P",
+      "name": "Pe",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma lateral",
+      "defaultCamera": "iso",
+      "summary": "Misma configuración 3D de dedos que la K (índice arriba, medio inclinado a 62° y pulgar en medio), pero estática.",
+      "steps": [
+        "Extiende el dedo índice en vertical.",
+        "Adelanta el dedo medio en ángulo de 62° y apoya el pulgar entre el índice y el medio.",
+        "Mantén la mano completamente inmóvil sin realizar el movimiento ascendente de la K."
+      ],
+      "tip": "En LSM, P y K comparten la misma postura de dedos: P es fija (estática) y K lleva movimiento hacia arriba.",
+      "exampleWord": "Palabra",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "En contacto central", "detail": "Apoyado en la base del dedo medio." },
+        { "id": "index", "label": "Índice", "state": "Extendido vertical", "detail": "Firme hacia arriba sin moverse." },
+        { "id": "middle", "label": "Medio", "state": "Inclinado a 62°", "detail": "Separado en ángulo hacia adelante respecto al índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Doblado sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 26, 0],
+        "thumb": { "mX": -28, "mY": 16, "mZ": 4, "pX": -16, "dX": -8 },
+        "index": { "curl": [0, 0, 0], "spread": 2 },
+        "middle": { "curl": [62, 8, 4], "spread": 2 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "Q",
+      "name": "Cu",
+      "type": "dynamic",
+      "categoryLabel": "Seña con movimiento",
+      "orientation": "Palma hacia abajo",
+      "defaultCamera": "iso",
+      "summary": "Índice y pulgar curvados en forma de garra o pinza abierta hacia abajo con movimiento de muñeca.",
+      "steps": [
+        "Cierra los dedos medio, anular y meñique hacia la palma.",
+        "Curva el dedo índice y el pulgar en forma de gancho o pinza abierta orientada hacia abajo.",
+        "Mueve ligeramente la muñeca de lado a lado."
+      ],
+      "tip": "No juntes las puntas del índice y el pulgar; deben quedar en forma de gancho abierto con movimiento.",
+      "exampleWord": "Queso",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "En pinza curva", "detail": "Arqueado frente al índice sin tocarlo." },
+        { "id": "index", "label": "Índice", "state": "En gancho", "detail": "Arqueado con movimiento de muñeca." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Cerrado contra la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado contra la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado contra la palma." }
+      ],
+      "pose3d": {
+        "wrist": [112, 18, 0],
+        "thumb": { "mX": -10, "mY": 22, "mZ": 10, "pX": -14, "dX": -22 },
+        "index": { "curl": [35, 62, 46], "spread": 0 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "shake-q"
+      }
+    },
+    {
+      "letter": "R",
+      "name": "Erre",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedos índice y medio extendidos hacia arriba entrelazados (el dedo medio cruza sobre el índice).",
+      "steps": [
+        "Dobla los dedos anular y meñique sujetándolos con el pulgar.",
+        "Extiende hacia arriba los dedos índice y medio.",
+        "Cruza el dedo medio por encima del dedo índice entrelazándolos."
+      ],
+      "tip": "Rota el modelo 3D para observar cómo el dedo medio se superpone en profundidad sobre el dedo índice.",
+      "exampleWord": "Respeto",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta anular y meñique", "detail": "Apoyado frente a los dos dedos doblados." },
+        { "id": "index", "label": "Índice", "state": "Extendido base", "detail": "Sirve de base vertical para el cruce." },
+        { "id": "middle", "label": "Medio", "state": "Cruzado sobre índice", "detail": "Se superpone diagonalmente al dedo índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Doblado sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -34, "mY": 22, "mZ": -8, "pX": -30, "dX": -22 },
+        "index": { "curl": [-4, 0, 0], "spread": -8 },
+        "middle": { "curl": [14, 0, 0], "spread": 14 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "S",
+      "name": "Ese",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Puño completamente cerrado con el dedo pulgar cruzado horizontalmente por delante de los demás dedos.",
+      "steps": [
+        "Cierra los cuatro dedos (índice, medio, anular y meñique) firmemente contra la palma.",
+        "Cruza el dedo pulgar por delante de las falanges medias de los dedos índice y medio.",
+        "Muestra el frente del puño cerrado."
+      ],
+      "tip": "Fíjate siempre en el pulgar en 3D: al costado del puño es A, abrazando los dedos por delante es S, y entre índice y medio es T.",
+      "exampleWord": "Seña",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Cruzado al frente", "detail": "Abraza por delante a los dedos índice y medio." },
+        { "id": "index", "label": "Índice", "state": "Flexionado en puño", "detail": "Cerrado bajo el pulgar." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado en puño", "detail": "Cerrado bajo el pulgar." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado en puño", "detail": "Cerrado firmemente." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado en puño", "detail": "Cerrado firmemente junto al anular." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -34, "mY": 28, "mZ": -8, "pX": -32, "dX": -24 },
+        "index": { "curl": [88, 104, 72], "spread": -2 },
+        "middle": { "curl": [88, 104, 72], "spread": 3 },
+        "ring": { "curl": [88, 104, 72], "spread": 9 },
+        "pinky": { "curl": [88, 102, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "T",
+      "name": "Te",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Puño cerrado con la punta del pulgar asomándose entre el dedo índice y el dedo medio.",
+      "steps": [
+        "Coloca el dedo pulgar hacia arriba entre la base del dedo índice y el dedo medio.",
+        "Cierra el dedo índice por encima del pulgar y los demás dedos a su lado.",
+        "Deja visible la yema del pulgar entre el índice y el medio."
+      ],
+      "tip": "Asegúrate de que el pulgar asome claramente entre el primer y segundo dedo.",
+      "exampleWord": "Tiempo",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Entre índice y medio", "detail": "Asoma su punta entre ambos dedos cerrados." },
+        { "id": "index", "label": "Índice", "state": "Flexionado sobre pulgar", "detail": "Arropa el costado exterior del pulgar." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Cerrado al costado interior del pulgar." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado en puño." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado en puño." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -32, "mY": 10, "mZ": -4, "pX": -12, "dX": -6 },
+        "index": { "curl": [78, 98, 70], "spread": 4 },
+        "middle": { "curl": [88, 102, 72], "spread": -2 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "U",
+      "name": "U",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedos índice y medio extendidos hacia arriba y completamente unidos entre sí.",
+      "steps": [
+        "Dobla los dedos anular y meñique sobre la palma y sujétalos con el pulgar.",
+        "Estira hacia arriba los dedos índice y medio.",
+        "Mantenlos totalmente pegados uno al otro sin separarlos."
+      ],
+      "tip": "Si mantienes el índice y el medio pegados es la letra U; si los separas en ángulo se convierte en la letra V.",
+      "exampleWord": "Unión",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta anular y meñique", "detail": "Cruza frente a los dos dedos doblados." },
+        { "id": "index", "label": "Índice", "state": "Extendido unido", "detail": "Recto y pegado al dedo medio." },
+        { "id": "middle", "label": "Medio", "state": "Extendido unido", "detail": "Recto y pegado al dedo índice." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Doblado sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -34, "mY": 22, "mZ": -8, "pX": -30, "dX": -22 },
+        "index": { "curl": [0, 0, 0], "spread": -3 },
+        "middle": { "curl": [0, 0, 0], "spread": 4 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "V",
+      "name": "Ve",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedos índice y medio extendidos hacia arriba y separados formando una letra V.",
+      "steps": [
+        "Dobla los dedos anular y meñique contra la palma sujetándolos con el pulgar.",
+        "Extiende hacia arriba los dedos índice y medio.",
+        "Sepáralos claramente entre sí dibujando la forma de una V."
+      ],
+      "tip": "Mantén la palma mirando al frente y abre bien el compás entre el dedo índice y el medio.",
+      "exampleWord": "Voz",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta anular y meñique", "detail": "Firme frente a los dedos recogidos." },
+        { "id": "index", "label": "Índice", "state": "Extendido abierto", "detail": "Inclinado hacia afuera formando la rama derecha." },
+        { "id": "middle", "label": "Medio", "state": "Extendido abierto", "detail": "Inclinado al lado opuesto formando la rama izquierda." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado contra la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado contra la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -34, "mY": 22, "mZ": -8, "pX": -30, "dX": -22 },
+        "index": { "curl": [0, 0, 0], "spread": 11 },
+        "middle": { "curl": [0, 0, 0], "spread": -6 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "W",
+      "name": "Doble ve",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedos índice, medio y anular extendidos hacia arriba y separados entre sí formando una W.",
+      "steps": [
+        "Dobla el dedo meñique hacia la palma y sujétalo con la yema del pulgar.",
+        "Extiende hacia arriba los dedos índice, medio y anular.",
+        "Abre los tres dedos dejando espacio entre ellos."
+      ],
+      "tip": "A diferencia de la F (donde están extendidos medio, anular y meñique juntos), la W extiende índice, medio y anular separados.",
+      "exampleWord": "Web",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta al meñique", "detail": "Se une con el meñique frente a la palma." },
+        { "id": "index", "label": "Índice", "state": "Extendido abierto", "detail": "Abierto hacia el extremo exterior." },
+        { "id": "middle", "label": "Medio", "state": "Extendido central", "detail": "Recto en el centro de la W." },
+        { "id": "ring", "label": "Anular", "state": "Extendido abierto", "detail": "Abierto hacia el lado opuesto del índice." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Doblado bajo el pulgar." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -38, "mY": 8, "mZ": -10, "pX": -30, "dX": -22 },
+        "index": { "curl": [0, 0, 0], "spread": 12 },
+        "middle": { "curl": [0, 0, 0], "spread": 2 },
+        "ring": { "curl": [0, 0, 0], "spread": -6 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "X",
+      "name": "Equis",
+      "type": "dynamic",
+      "categoryLabel": "Seña con movimiento",
+      "orientation": "Palma lateral",
+      "defaultCamera": "iso",
+      "summary": "Dedo índice curvado en forma de gancho con el pulgar opuesto, realizando un movimiento de tracción hacia ti.",
+      "steps": [
+        "Cierra los dedos medio, anular y meñique sobre la palma.",
+        "Curva las dos falanges superiores del dedo índice en forma de gancho.",
+        "Jala ligeramente la mano en línea recta hacia tu cuerpo en un gesto corto."
+      ],
+      "tip": "En la vista 3D de Perfil o Diagonal verás con total claridad el gancho del dedo índice y su movimiento de jalón.",
+      "exampleWord": "Xilófono",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Frente al índice", "detail": "Acompaña la base del gancho." },
+        { "id": "index", "label": "Índice", "state": "En gancho con jalón", "detail": "Semiflexionado en garra moviéndose hacia ti." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Cerrado contra la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado contra la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado contra la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 28, 0],
+        "thumb": { "mX": -28, "mY": 16, "mZ": -4, "pX": -22, "dX": -18 },
+        "index": { "curl": [16, 86, 76], "spread": 0 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "pull-x"
+      }
+    },
+    {
+      "letter": "Y",
+      "name": "Ye",
+      "type": "static",
+      "categoryLabel": "Seña estática",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Dedos pulgar y meñique completamente extendidos hacia los extremos mientras los tres dedos centrales se cierran.",
+      "steps": [
+        "Dobla los dedos índice, medio y anular firmemente hacia la palma.",
+        "Extiende el dedo pulgar hacia un extremo.",
+        "Extiende el dedo meñique hacia el extremo opuesto."
+      ],
+      "tip": "Si a esta postura le levantas también el dedo índice, formas la seña internacional de 'Te quiero'.",
+      "exampleWord": "Yo",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Extendido lateral", "detail": "Abierto completamente hacia afuera." },
+        { "id": "index", "label": "Índice", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Doblado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Extendido lateral", "detail": "Abierto hacia el extremo exterior opuesto al pulgar." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": 24, "mY": -4, "mZ": 0, "pX": 4, "dX": 0 },
+        "index": { "curl": [88, 102, 72], "spread": -2 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [0, 0, 0], "spread": -10 },
+        "motion": "none"
+      }
+    },
+    {
+      "letter": "Z",
+      "name": "Zeta",
+      "type": "dynamic",
+      "categoryLabel": "Seña con movimiento",
+      "orientation": "Palma al frente",
+      "defaultCamera": "front",
+      "summary": "Con el dedo índice extendido y los demás cerrados, traza en el espacio 3D las tres líneas de la letra Z.",
+      "steps": [
+        "Levanta únicamente el dedo índice manteniendo los demás dedos cerrados en puño.",
+        "Con la punta del índice dibuja en el aire un trazo horizontal, luego una diagonal hacia abajo y finalmente otro trazo horizontal.",
+        "Mantén el movimiento claro dentro del espacio frente a tu hombro."
+      ],
+      "tip": "Haz los ángulos de la Z definidos y pausados para que el trazo en el aire sea fácil de leer.",
+      "exampleWord": "Zona",
+      "fingers": [
+        { "id": "thumb", "label": "Pulgar", "state": "Sujeta tres dedos", "detail": "Mantiene cerrados medio, anular y meñique." },
+        { "id": "index", "label": "Índice", "state": "Traza una Z", "detail": "Extendido dibujando la silueta de la Z en el aire." },
+        { "id": "middle", "label": "Medio", "state": "Flexionado", "detail": "Cerrado sobre la palma." },
+        { "id": "ring", "label": "Anular", "state": "Flexionado", "detail": "Cerrado sobre la palma." },
+        { "id": "pinky", "label": "Meñique", "state": "Flexionado", "detail": "Cerrado sobre la palma." }
+      ],
+      "pose3d": {
+        "wrist": [0, 0, 0],
+        "thumb": { "mX": -34, "mY": 26, "mZ": -8, "pX": -30, "dX": -22 },
+        "index": { "curl": [0, 0, 0], "spread": 0 },
+        "middle": { "curl": [88, 102, 72], "spread": 3 },
+        "ring": { "curl": [88, 102, 72], "spread": 9 },
+        "pinky": { "curl": [88, 100, 70], "spread": 13 },
+        "motion": "trace-z"
+      }
+    }
+  ]
+}
