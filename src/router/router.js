@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import HeaderLayouts from "@/layouts/HeaderLayout.vue"
 import HomeViews from "@/views/HomeViews.vue"
+import OyenteASordaView from "@/views/OyenteASordaView.vue"
 import VocabularioView from "@/views/VocabularioView.vue"
 import AbecedarioView from "@/views/AbecedarioView.vue"
 import GuiaUsoView from "@/views/GuiaUsoView.vue"
@@ -23,6 +24,12 @@ const routes = [
                 name: 'Creador',
                 component: HomeViews,
                 meta: { view: 'translator', enableCreator: true }
+            },
+            {
+                path: 'hablar',
+                name: 'Hablar',
+                component: OyenteASordaView,
+                meta: { view: 'speak' }
             },
             {
                 path: 'vocabulario',

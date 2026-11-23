@@ -320,6 +320,7 @@ export const wordCountLabel = computed(() => {
 export const breadcrumbTitle = computed(() => {
   return {
     translator: 'Traductor',
+    speak: 'Español → LSM',
     vocabulary: 'Mi vocabulario',
     alphabet: 'Abecedario LSM',
     guide: 'Guía de uso'
@@ -393,7 +394,7 @@ export function showView(view, updateRoute = true) {
     toast('Cámara apagada automáticamente por privacidad al cambiar de sección.');
   }
   state.currentView = view;
-  const routeMap = { translator: '/', vocabulary: '/vocabulario', alphabet: '/abecedario', guide: '/guia' };
+  const routeMap = { translator: '/', speak: '/hablar', vocabulary: '/vocabulario', alphabet: '/abecedario', guide: '/guia' };
   if (updateRoute && routerInstance) {
     const targetPath = routeMap[view] || '/';
     if (routerInstance.currentRoute.value.path !== targetPath) {

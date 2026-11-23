@@ -12,7 +12,7 @@ const vocabBackupPath = fileURLToPath(new URL('./src/data/sena-vocabulario.backu
 const MAX_PAYLOAD_BYTES = 15 * 1024 * 1024 // Límite estricto de 15 MB
 
 const SECURITY_HEADERS = {
-  'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+  'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin'
