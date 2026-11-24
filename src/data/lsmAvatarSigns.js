@@ -154,10 +154,10 @@ export function letterPoseToArmTarget(letterData, motionPhase = 0, horizontalShi
   const wrist = letterData?.pose3d?.wrist || [0, 0, 0];
   const motion = letterData?.pose3d?.motion || 'none';
 
-  // Posición cómoda de deletreo frente al hombro derecho del avatar
-  let x = -0.17 + horizontalShift;
+  // Posición cómoda de deletreo frente al hombro derecho del avatar (sin rozar torso/hombro)
+  let x = -0.19 + horizontalShift;
   let y = 1.40;
-  let z = 0.28;
+  let z = 0.30;
 
   // Base: dedos arriba (+Y) y palma hacia el espectador (+Z)
   let fingerDir = [0, 1, 0];
@@ -226,27 +226,27 @@ export function letterPoseToArmTarget(letterData, motionPhase = 0, horizontalShi
   };
 }
 
-// Postura de reposo natural de los brazos (frente a la cintura, sin T-pose robótico)
+// Postura de reposo natural de los brazos (frente a la cintura, libre de colisión con torso)
 export const REST_RIGHT_ARM = {
-  pos: [-0.21, 1.12, 0.16],
-  elbow: [-0.34, 1.18, -0.02],
-  fingerDir: [0.22, -0.92, 0.32],
-  palmDir: [0.92, 0.25, 0.28],
+  pos: [-0.23, 1.13, 0.19],
+  elbow: [-0.36, 1.19, 0.02],
+  fingerDir: [0.16, -0.92, 0.36],
+  palmDir: [0.92, 0.22, 0.32],
   handshape: 'relaxed'
 };
 
 export const REST_LEFT_ARM = {
-  pos: [0.21, 1.12, 0.16],
-  elbow: [0.34, 1.18, -0.02],
-  fingerDir: [-0.22, -0.92, 0.32],
-  palmDir: [-0.92, 0.25, 0.28],
+  pos: [0.23, 1.13, 0.19],
+  elbow: [0.36, 1.19, 0.02],
+  fingerDir: [-0.16, -0.92, 0.36],
+  palmDir: [-0.92, 0.22, 0.32],
   handshape: 'relaxed'
 };
 
 /**
  * Diccionario inicial de 16 señas cotidianas en Lengua de Señas Mexicana (LSM).
- * Coordenadas en metros respecto al origen del avatar (cara en +Z, hombro derecho en -X,
- * hombro izquierdo en +X, pecho y≈1.36, barbilla y≈1.49, frente y≈1.63).
+ * Calibrado contra la superficie real de avatar-lsm.glb (pecho maxZ=0.157, cabeza/cabello maxZ=0.152)
+ * contemplando el largo real de palma y dedos (~16 cm) para evitar auto-colisiones.
  */
 export const LSM_SIGNS = {
   HOLA: {
@@ -262,10 +262,10 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.12, 1.59, 0.15],
-          elbow: [-0.35, 1.32, 0.06],
-          fingerDir: [0.25, 0.94, 0.2],
-          palmDir: [0.3, -0.1, 0.95],
+          pos: [-0.18, 1.56, 0.21],
+          elbow: [-0.38, 1.30, 0.08],
+          fingerDir: [0.12, 0.96, 0.24],
+          palmDir: [0.28, -0.08, 0.96],
           handshape: 'letterH'
         },
         head: { pitch: -3, yaw: -4, roll: 5 },
@@ -273,11 +273,11 @@ export const LSM_SIGNS = {
         viseme: 'viseme_O'
       },
       {
-        t: 0.45,
+        t: 0.48,
         right: {
-          pos: [-0.24, 1.56, 0.27],
-          elbow: [-0.38, 1.28, 0.08],
-          fingerDir: [-0.15, 0.96, 0.24],
+          pos: [-0.27, 1.55, 0.30],
+          elbow: [-0.40, 1.28, 0.10],
+          fingerDir: [-0.14, 0.96, 0.24],
           palmDir: [0.15, -0.1, 0.98],
           handshape: 'letterH'
         },
@@ -288,9 +288,9 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.21, 1.54, 0.26],
-          elbow: [-0.37, 1.27, 0.07],
-          fingerDir: [0.05, 0.98, 0.2],
+          pos: [-0.24, 1.53, 0.29],
+          elbow: [-0.39, 1.27, 0.09],
+          fingerDir: [0.04, 0.98, 0.2],
           palmDir: [0.15, -0.05, 0.98],
           handshape: 'letterH'
         },
@@ -314,23 +314,23 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.02, 1.38, 0.18],
-          elbow: [-0.32, 1.18, 0.04],
-          fingerDir: [0.15, 0.96, 0.22],
-          palmDir: [0, 0.1, -0.99],
+          pos: [-0.04, 1.35, 0.23],
+          elbow: [-0.35, 1.18, 0.08],
+          fingerDir: [0.18, 0.94, 0.28],
+          palmDir: [0.05, 0.24, -0.97],
           handshape: 'flatB'
         },
         head: { pitch: 4, yaw: 0, roll: 2 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_PP'
       },
       {
-        t: 0.42,
+        t: 0.45,
         right: {
-          pos: [-0.08, 1.40, 0.29],
-          elbow: [-0.34, 1.18, 0.06],
-          fingerDir: [0, 0.72, 0.7],
-          palmDir: [0.25, 0.65, -0.7],
+          pos: [-0.11, 1.39, 0.32],
+          elbow: [-0.36, 1.19, 0.10],
+          fingerDir: [0.02, 0.76, 0.65],
+          palmDir: [0.22, 0.62, -0.75],
           handshape: 'flatB'
         },
         head: { pitch: -2, yaw: 0, roll: 0 },
@@ -340,8 +340,8 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.18, 1.53, 0.27],
-          elbow: [-0.37, 1.25, 0.07],
+          pos: [-0.21, 1.52, 0.29],
+          elbow: [-0.39, 1.25, 0.09],
           fingerDir: [0, 0.98, 0.18],
           palmDir: [0.12, -0.05, 0.99],
           handshape: 'letterD'
@@ -366,61 +366,61 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.11, 1.34, 0.24],
-          elbow: [-0.33, 1.16, 0.04],
-          fingerDir: [0.35, 0.35, 0.87],
+          pos: [-0.14, 1.34, 0.27],
+          elbow: [-0.35, 1.16, 0.08],
+          fingerDir: [0.28, 0.32, 0.90],
           palmDir: [0.65, -0.5, -0.55],
           handshape: 'open'
         },
         left: {
-          pos: [0.11, 1.34, 0.24],
-          elbow: [0.33, 1.16, 0.04],
-          fingerDir: [-0.35, 0.35, 0.87],
+          pos: [0.14, 1.34, 0.27],
+          elbow: [0.35, 1.16, 0.08],
+          fingerDir: [-0.28, 0.32, 0.90],
           palmDir: [-0.65, -0.5, -0.55],
           handshape: 'open'
         },
         head: { pitch: 5, yaw: 0, roll: 5 },
-        spine: { pitch: 4, yaw: 0 },
+        spine: { pitch: 3, yaw: 0 },
         viseme: 'viseme_O'
       },
       {
         t: 0.65,
         right: {
-          pos: [-0.19, 1.36, 0.29],
-          elbow: [-0.36, 1.16, 0.05],
+          pos: [-0.22, 1.36, 0.31],
+          elbow: [-0.38, 1.16, 0.08],
           fingerDir: [-0.2, 0.2, 0.96],
           palmDir: [0.1, 0.96, -0.25],
           handshape: 'open'
         },
         left: {
-          pos: [0.19, 1.36, 0.29],
-          elbow: [0.36, 1.16, 0.05],
+          pos: [0.22, 1.36, 0.31],
+          elbow: [0.38, 1.16, 0.08],
           fingerDir: [0.2, 0.2, 0.96],
           palmDir: [-0.1, 0.96, -0.25],
           handshape: 'open'
         },
         head: { pitch: 7, yaw: 0, roll: 7 },
-        spine: { pitch: 5, yaw: 0 },
+        spine: { pitch: 4, yaw: 0 },
         viseme: 'viseme_aa'
       },
       {
         t: 1,
         right: {
-          pos: [-0.18, 1.35, 0.28],
-          elbow: [-0.35, 1.16, 0.05],
+          pos: [-0.21, 1.35, 0.30],
+          elbow: [-0.37, 1.16, 0.08],
           fingerDir: [-0.18, 0.18, 0.96],
           palmDir: [0.1, 0.96, -0.25],
           handshape: 'open'
         },
         left: {
-          pos: [0.18, 1.35, 0.28],
-          elbow: [0.35, 1.16, 0.05],
+          pos: [0.21, 1.35, 0.30],
+          elbow: [0.37, 1.16, 0.08],
           fingerDir: [0.18, 0.18, 0.96],
           palmDir: [-0.1, 0.96, -0.25],
           handshape: 'open'
         },
         head: { pitch: 6, yaw: 0, roll: 6 },
-        spine: { pitch: 4, yaw: 0 },
+        spine: { pitch: 3, yaw: 0 },
         viseme: 'viseme_sil'
       }
     ]
@@ -433,63 +433,63 @@ export const LSM_SIGNS = {
     twoHands: true,
     expression: 'happy',
     expressionLabel: 'Agradecimiento',
-    description: 'Dedo medio de la mano derecha toca la palma izquierda abierta y sube suavemente hacia el frente.',
+    description: 'Dedo medio de la mano derecha toca suavemente sobre la palma izquierda abierta y sube hacia el frente.',
     durationMs: 1450,
     keyframes: [
       {
         t: 0,
         right: {
-          pos: [0.02, 1.33, 0.25],
-          elbow: [-0.30, 1.18, 0.06],
-          fingerDir: [0.45, -0.35, 0.82],
-          palmDir: [0.25, -0.82, -0.5],
+          pos: [-0.04, 1.37, 0.28],
+          elbow: [-0.34, 1.19, 0.10],
+          fingerDir: [0.42, -0.26, 0.87],
+          palmDir: [0.25, -0.88, -0.4],
           handshape: 'cuppedGracias'
         },
         left: {
-          pos: [0.07, 1.28, 0.26],
-          elbow: [0.32, 1.14, 0.05],
-          fingerDir: [-0.35, 0.05, 0.93],
-          palmDir: [0.1, 0.98, -0.12],
+          pos: [0.09, 1.26, 0.28],
+          elbow: [0.34, 1.14, 0.09],
+          fingerDir: [-0.32, 0.04, 0.95],
+          palmDir: [0.08, 0.99, -0.10],
           handshape: 'open'
         },
         head: { pitch: 4, yaw: 0, roll: 0 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_aa'
       },
       {
         t: 0.65,
         right: {
-          pos: [-0.08, 1.47, 0.30],
-          elbow: [-0.35, 1.22, 0.07],
-          fingerDir: [0.15, 0.3, 0.94],
+          pos: [-0.12, 1.49, 0.32],
+          elbow: [-0.37, 1.24, 0.10],
+          fingerDir: [0.14, 0.32, 0.94],
           palmDir: [0.15, -0.88, 0.42],
           handshape: 'cuppedGracias'
         },
         left: {
-          pos: [0.07, 1.28, 0.26],
-          elbow: [0.32, 1.14, 0.05],
-          fingerDir: [-0.35, 0.05, 0.93],
-          palmDir: [0.1, 0.98, -0.12],
+          pos: [0.09, 1.26, 0.28],
+          elbow: [0.34, 1.14, 0.09],
+          fingerDir: [-0.32, 0.04, 0.95],
+          palmDir: [0.08, 0.99, -0.10],
           handshape: 'open'
         },
-        head: { pitch: 9, yaw: 0, roll: 2 },
-        spine: { pitch: 4, yaw: 0 },
+        head: { pitch: 8, yaw: 0, roll: 2 },
+        spine: { pitch: 3, yaw: 0 },
         viseme: 'viseme_SS'
       },
       {
         t: 1,
         right: {
-          pos: [-0.09, 1.46, 0.29],
-          elbow: [-0.35, 1.22, 0.07],
-          fingerDir: [0.15, 0.25, 0.95],
+          pos: [-0.13, 1.47, 0.31],
+          elbow: [-0.37, 1.23, 0.10],
+          fingerDir: [0.14, 0.26, 0.95],
           palmDir: [0.15, -0.88, 0.42],
           handshape: 'cuppedGracias'
         },
         left: {
-          pos: [0.07, 1.28, 0.26],
-          elbow: [0.32, 1.14, 0.05],
-          fingerDir: [-0.35, 0.05, 0.93],
-          palmDir: [0.1, 0.98, -0.12],
+          pos: [0.09, 1.26, 0.28],
+          elbow: [0.34, 1.14, 0.09],
+          fingerDir: [-0.32, 0.04, 0.95],
+          palmDir: [0.08, 0.99, -0.10],
           handshape: 'open'
         },
         head: { pitch: 3, yaw: 0, roll: 0 },
@@ -506,16 +506,16 @@ export const LSM_SIGNS = {
     twoHands: false,
     expression: 'warm',
     expressionLabel: 'Amable',
-    description: 'Palma derecha abierta sobre el pecho realizando círculos suaves.',
+    description: 'Palma derecha abierta frente al pecho realizando círculos suaves.',
     durationMs: 1550,
     keyframes: [
       {
         t: 0,
         right: {
-          pos: [0.0, 1.39, 0.18],
-          elbow: [-0.32, 1.18, 0.04],
-          fingerDir: [0.55, 0.82, 0.14],
-          palmDir: [0.05, 0.1, -0.99],
+          pos: [-0.03, 1.37, 0.225],
+          elbow: [-0.35, 1.18, 0.09],
+          fingerDir: [0.58, 0.78, 0.22],
+          palmDir: [0.08, 0.2, -0.97],
           handshape: 'flatB'
         },
         head: { pitch: 3, yaw: 0, roll: 4 },
@@ -525,36 +525,36 @@ export const LSM_SIGNS = {
       {
         t: 0.25,
         right: {
-          pos: [-0.05, 1.35, 0.19],
-          elbow: [-0.33, 1.16, 0.04],
-          fingerDir: [0.6, 0.78, 0.14],
-          palmDir: [0.08, 0.1, -0.99],
+          pos: [-0.08, 1.33, 0.235],
+          elbow: [-0.36, 1.16, 0.09],
+          fingerDir: [0.62, 0.75, 0.22],
+          palmDir: [0.1, 0.2, -0.97],
           handshape: 'flatB'
         },
         head: { pitch: 4, yaw: 0, roll: 5 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_FF'
       },
       {
         t: 0.5,
         right: {
-          pos: [0.03, 1.32, 0.19],
-          elbow: [-0.30, 1.15, 0.05],
-          fingerDir: [0.65, 0.74, 0.14],
-          palmDir: [0.02, 0.1, -0.99],
+          pos: [-0.01, 1.30, 0.235],
+          elbow: [-0.34, 1.15, 0.10],
+          fingerDir: [0.66, 0.71, 0.24],
+          palmDir: [0.05, 0.22, -0.97],
           handshape: 'flatB'
         },
         head: { pitch: 4, yaw: 0, roll: 3 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_O'
       },
       {
         t: 0.75,
         right: {
-          pos: [0.04, 1.39, 0.18],
-          elbow: [-0.30, 1.19, 0.05],
-          fingerDir: [0.55, 0.82, 0.14],
-          palmDir: [0.02, 0.1, -0.99],
+          pos: [0.01, 1.37, 0.23],
+          elbow: [-0.34, 1.19, 0.10],
+          fingerDir: [0.56, 0.79, 0.24],
+          palmDir: [0.05, 0.22, -0.97],
           handshape: 'flatB'
         },
         head: { pitch: 3, yaw: 0, roll: 4 },
@@ -564,14 +564,14 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [0.0, 1.37, 0.18],
-          elbow: [-0.32, 1.18, 0.04],
-          fingerDir: [0.58, 0.8, 0.14],
-          palmDir: [0.05, 0.1, -0.99],
+          pos: [-0.03, 1.35, 0.225],
+          elbow: [-0.35, 1.18, 0.09],
+          fingerDir: [0.6, 0.77, 0.22],
+          palmDir: [0.08, 0.2, -0.97],
           handshape: 'flatB'
         },
         head: { pitch: 2, yaw: 0, roll: 2 },
-        spine: { pitch: 2, yaw: 0 },
+        spine: { pitch: 1, yaw: 0 },
         viseme: 'viseme_sil'
       }
     ]
@@ -590,35 +590,35 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [0.0, 1.33, 0.25],
-          elbow: [-0.31, 1.16, 0.06],
-          fingerDir: [0.25, 0.1, 0.96],
+          pos: [-0.03, 1.35, 0.28],
+          elbow: [-0.34, 1.17, 0.10],
+          fingerDir: [0.22, 0.12, 0.97],
           palmDir: [0.95, 0.12, -0.25],
           handshape: 'fistA'
         },
         left: {
-          pos: [0.04, 1.26, 0.26],
-          elbow: [0.32, 1.12, 0.06],
+          pos: [0.07, 1.25, 0.29],
+          elbow: [0.34, 1.12, 0.10],
           fingerDir: [-0.25, 0.05, 0.96],
           palmDir: [0.05, 0.99, -0.08],
           handshape: 'open'
         },
         head: { pitch: 4, yaw: 0, roll: 2 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_aa'
       },
       {
         t: 0.55,
         right: {
-          pos: [0.0, 1.46, 0.27],
-          elbow: [-0.33, 1.24, 0.07],
-          fingerDir: [0.22, 0.15, 0.96],
+          pos: [-0.03, 1.48, 0.30],
+          elbow: [-0.36, 1.24, 0.11],
+          fingerDir: [0.20, 0.15, 0.97],
           palmDir: [0.95, 0.12, -0.25],
           handshape: 'fistA'
         },
         left: {
-          pos: [0.04, 1.39, 0.28],
-          elbow: [0.34, 1.20, 0.07],
+          pos: [0.07, 1.38, 0.31],
+          elbow: [0.36, 1.20, 0.11],
           fingerDir: [-0.25, 0.08, 0.96],
           palmDir: [0.05, 0.99, -0.1],
           handshape: 'open'
@@ -630,15 +630,15 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [0.0, 1.44, 0.26],
-          elbow: [-0.33, 1.23, 0.07],
-          fingerDir: [0.22, 0.12, 0.96],
+          pos: [-0.03, 1.46, 0.29],
+          elbow: [-0.36, 1.23, 0.10],
+          fingerDir: [0.20, 0.12, 0.97],
           palmDir: [0.95, 0.12, -0.25],
           handshape: 'fistA'
         },
         left: {
-          pos: [0.04, 1.37, 0.27],
-          elbow: [0.34, 1.19, 0.07],
+          pos: [0.07, 1.36, 0.30],
+          elbow: [0.36, 1.19, 0.10],
           fingerDir: [-0.25, 0.06, 0.96],
           palmDir: [0.05, 0.99, -0.08],
           handshape: 'open'
@@ -663,8 +663,8 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.16, 1.42, 0.27],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.18, 1.42, 0.29],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0, 0.94, 0.34],
           palmDir: [0.1, -0.34, 0.93],
           handshape: 'fistS'
@@ -676,21 +676,21 @@ export const LSM_SIGNS = {
       {
         t: 0.3,
         right: {
-          pos: [-0.16, 1.39, 0.28],
-          elbow: [-0.35, 1.16, 0.06],
+          pos: [-0.18, 1.39, 0.30],
+          elbow: [-0.37, 1.16, 0.08],
           fingerDir: [0, 0.45, 0.89],
           palmDir: [0.1, -0.89, 0.44],
           handshape: 'fistS'
         },
         head: { pitch: 12, yaw: 0, roll: 0 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_I'
       },
       {
         t: 0.6,
         right: {
-          pos: [-0.16, 1.42, 0.27],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.18, 1.42, 0.29],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0, 0.92, 0.38],
           palmDir: [0.1, -0.38, 0.92],
           handshape: 'fistS'
@@ -702,8 +702,8 @@ export const LSM_SIGNS = {
       {
         t: 0.88,
         right: {
-          pos: [-0.16, 1.39, 0.28],
-          elbow: [-0.35, 1.16, 0.06],
+          pos: [-0.18, 1.39, 0.30],
+          elbow: [-0.37, 1.16, 0.08],
           fingerDir: [0, 0.48, 0.87],
           palmDir: [0.1, -0.87, 0.48],
           handshape: 'fistS'
@@ -715,8 +715,8 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.16, 1.41, 0.27],
-          elbow: [-0.35, 1.17, 0.06],
+          pos: [-0.18, 1.41, 0.29],
+          elbow: [-0.37, 1.17, 0.08],
           fingerDir: [0, 0.78, 0.62],
           palmDir: [0.1, -0.62, 0.78],
           handshape: 'fistS'
@@ -741,8 +741,8 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.16, 1.42, 0.28],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.18, 1.42, 0.30],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0.15, 0.72, 0.68],
           palmDir: [0.35, -0.62, 0.7],
           handshape: 'pinchNoOpen'
@@ -754,8 +754,8 @@ export const LSM_SIGNS = {
       {
         t: 0.3,
         right: {
-          pos: [-0.15, 1.41, 0.29],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.17, 1.41, 0.31],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0.15, 0.68, 0.72],
           palmDir: [0.35, -0.66, 0.66],
           handshape: 'pinchNoClosed'
@@ -767,8 +767,8 @@ export const LSM_SIGNS = {
       {
         t: 0.62,
         right: {
-          pos: [-0.16, 1.42, 0.28],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.18, 1.42, 0.30],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0.15, 0.72, 0.68],
           palmDir: [0.35, -0.62, 0.7],
           handshape: 'pinchNoOpen'
@@ -780,8 +780,8 @@ export const LSM_SIGNS = {
       {
         t: 0.88,
         right: {
-          pos: [-0.15, 1.41, 0.29],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.17, 1.41, 0.31],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0.15, 0.68, 0.72],
           palmDir: [0.35, -0.66, 0.66],
           handshape: 'pinchNoClosed'
@@ -793,8 +793,8 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.16, 1.41, 0.28],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.18, 1.41, 0.30],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0.15, 0.68, 0.72],
           palmDir: [0.35, -0.66, 0.66],
           handshape: 'pinchNoClosed'
@@ -813,58 +813,58 @@ export const LSM_SIGNS = {
     twoHands: false,
     expression: 'sorry',
     expressionLabel: 'Disculpa',
-    description: 'Mano derecha en configuración Y tocando suavemente la barbilla con expresión apenada.',
+    description: 'Mano derecha en configuración Y frente a la barbilla con expresión apenada.',
     durationMs: 1400,
     keyframes: [
       {
         t: 0,
         right: {
-          pos: [-0.03, 1.46, 0.18],
-          elbow: [-0.32, 1.22, 0.06],
-          fingerDir: [0.22, 0.92, 0.3],
-          palmDir: [0.85, -0.2, -0.48],
+          pos: [-0.07, 1.44, 0.24],
+          elbow: [-0.35, 1.21, 0.10],
+          fingerDir: [0.15, 0.86, 0.48],
+          palmDir: [0.85, -0.22, -0.46],
           handshape: 'letterY'
         },
-        head: { pitch: 7, yaw: 0, roll: 8 },
-        spine: { pitch: 4, yaw: 0 },
+        head: { pitch: 6, yaw: 0, roll: 8 },
+        spine: { pitch: 3, yaw: 0 },
         viseme: 'viseme_PP'
       },
       {
         t: 0.45,
         right: {
-          pos: [-0.06, 1.45, 0.22],
-          elbow: [-0.33, 1.21, 0.07],
-          fingerDir: [0.15, 0.88, 0.45],
-          palmDir: [0.78, -0.25, -0.56],
+          pos: [-0.10, 1.43, 0.28],
+          elbow: [-0.36, 1.20, 0.11],
+          fingerDir: [0.10, 0.84, 0.52],
+          palmDir: [0.80, -0.25, -0.52],
           handshape: 'letterY'
         },
-        head: { pitch: 9, yaw: 0, roll: 10 },
-        spine: { pitch: 4, yaw: 0 },
+        head: { pitch: 8, yaw: 0, roll: 10 },
+        spine: { pitch: 3, yaw: 0 },
         viseme: 'viseme_O'
       },
       {
         t: 0.8,
         right: {
-          pos: [-0.03, 1.46, 0.18],
-          elbow: [-0.32, 1.22, 0.06],
-          fingerDir: [0.22, 0.92, 0.3],
-          palmDir: [0.85, -0.2, -0.48],
+          pos: [-0.07, 1.44, 0.24],
+          elbow: [-0.35, 1.21, 0.10],
+          fingerDir: [0.15, 0.86, 0.48],
+          palmDir: [0.85, -0.22, -0.46],
           handshape: 'letterY'
         },
-        head: { pitch: 7, yaw: 0, roll: 8 },
-        spine: { pitch: 3, yaw: 0 },
+        head: { pitch: 6, yaw: 0, roll: 8 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_nn'
       },
       {
         t: 1,
         right: {
-          pos: [-0.05, 1.45, 0.20],
-          elbow: [-0.33, 1.21, 0.06],
-          fingerDir: [0.2, 0.9, 0.35],
-          palmDir: [0.82, -0.22, -0.5],
+          pos: [-0.09, 1.43, 0.26],
+          elbow: [-0.36, 1.20, 0.10],
+          fingerDir: [0.12, 0.85, 0.50],
+          palmDir: [0.82, -0.24, -0.50],
           handshape: 'letterY'
         },
-        head: { pitch: 5, yaw: 0, roll: 6 },
+        head: { pitch: 4, yaw: 0, roll: 6 },
         spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_sil'
       }
@@ -884,8 +884,8 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.24, 1.54, 0.25],
-          elbow: [-0.38, 1.26, 0.07],
+          pos: [-0.26, 1.54, 0.27],
+          elbow: [-0.39, 1.26, 0.08],
           fingerDir: [-0.28, 0.94, 0.18],
           palmDir: [0.08, -0.1, 0.99],
           handshape: 'open'
@@ -897,8 +897,8 @@ export const LSM_SIGNS = {
       {
         t: 0.33,
         right: {
-          pos: [-0.20, 1.55, 0.26],
-          elbow: [-0.37, 1.27, 0.07],
+          pos: [-0.21, 1.55, 0.28],
+          elbow: [-0.38, 1.27, 0.08],
           fingerDir: [0.24, 0.95, 0.18],
           palmDir: [0.05, -0.1, 0.99],
           handshape: 'open'
@@ -910,8 +910,8 @@ export const LSM_SIGNS = {
       {
         t: 0.66,
         right: {
-          pos: [-0.25, 1.54, 0.25],
-          elbow: [-0.38, 1.26, 0.07],
+          pos: [-0.26, 1.54, 0.27],
+          elbow: [-0.39, 1.26, 0.08],
           fingerDir: [-0.26, 0.95, 0.18],
           palmDir: [0.08, -0.1, 0.99],
           handshape: 'open'
@@ -923,8 +923,8 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.21, 1.54, 0.25],
-          elbow: [-0.37, 1.26, 0.07],
+          pos: [-0.22, 1.54, 0.27],
+          elbow: [-0.38, 1.26, 0.08],
           fingerDir: [0.16, 0.97, 0.18],
           palmDir: [0.06, -0.1, 0.99],
           handshape: 'open'
@@ -943,16 +943,16 @@ export const LSM_SIGNS = {
     twoHands: false,
     expression: 'happy',
     expressionLabel: 'Positiva',
-    description: 'Mano derecha en B partiendo del pecho hacia el frente con gesto afirmativo.',
+    description: 'Mano derecha en B partiendo frente al pecho hacia adelante con gesto afirmativo.',
     durationMs: 1250,
     keyframes: [
       {
         t: 0,
         right: {
-          pos: [-0.01, 1.38, 0.18],
-          elbow: [-0.32, 1.18, 0.04],
-          fingerDir: [0.22, 0.95, 0.2],
-          palmDir: [0.08, 0.1, -0.99],
+          pos: [-0.03, 1.36, 0.23],
+          elbow: [-0.35, 1.18, 0.08],
+          fingerDir: [0.22, 0.92, 0.30],
+          palmDir: [0.08, 0.26, -0.96],
           handshape: 'flatB'
         },
         head: { pitch: -2, yaw: 0, roll: 0 },
@@ -962,27 +962,27 @@ export const LSM_SIGNS = {
       {
         t: 0.65,
         right: {
-          pos: [-0.07, 1.39, 0.32],
-          elbow: [-0.34, 1.19, 0.08],
-          fingerDir: [0.05, 0.88, 0.46],
-          palmDir: [0.15, 0.42, -0.89],
+          pos: [-0.09, 1.39, 0.34],
+          elbow: [-0.36, 1.19, 0.10],
+          fingerDir: [0.05, 0.86, 0.50],
+          palmDir: [0.15, 0.45, -0.88],
           handshape: 'flatB'
         },
         head: { pitch: 7, yaw: 0, roll: 2 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_E'
       },
       {
         t: 1,
         right: {
-          pos: [-0.07, 1.39, 0.31],
-          elbow: [-0.34, 1.19, 0.08],
-          fingerDir: [0.05, 0.88, 0.46],
-          palmDir: [0.15, 0.42, -0.89],
+          pos: [-0.09, 1.39, 0.33],
+          elbow: [-0.36, 1.19, 0.10],
+          fingerDir: [0.05, 0.86, 0.50],
+          palmDir: [0.15, 0.45, -0.88],
           handshape: 'flatB'
         },
         head: { pitch: 3, yaw: 0, roll: 0 },
-        spine: { pitch: 2, yaw: 0 },
+        spine: { pitch: 1, yaw: 0 },
         viseme: 'viseme_sil'
       }
     ]
@@ -995,16 +995,16 @@ export const LSM_SIGNS = {
     twoHands: false,
     expression: 'negative',
     expressionLabel: 'Desagrado / negativa',
-    description: 'Mano derecha sale de la barbilla girando la palma hacia abajo con expresión seria.',
+    description: 'Mano derecha sale frente a la barbilla girando la palma hacia abajo con expresión seria.',
     durationMs: 1300,
     keyframes: [
       {
         t: 0,
         right: {
-          pos: [-0.01, 1.47, 0.18],
-          elbow: [-0.32, 1.22, 0.06],
-          fingerDir: [0.18, 0.92, 0.32],
-          palmDir: [0.05, 0.25, -0.96],
+          pos: [-0.05, 1.44, 0.24],
+          elbow: [-0.35, 1.21, 0.10],
+          fingerDir: [0.15, 0.85, 0.50],
+          palmDir: [0.05, 0.44, -0.90],
           handshape: 'flatB'
         },
         head: { pitch: 2, yaw: -4, roll: 0 },
@@ -1014,23 +1014,23 @@ export const LSM_SIGNS = {
       {
         t: 0.65,
         right: {
-          pos: [-0.16, 1.31, 0.30],
-          elbow: [-0.36, 1.16, 0.07],
-          fingerDir: [-0.15, -0.25, 0.95],
-          palmDir: [0.05, -0.96, -0.25],
+          pos: [-0.18, 1.32, 0.32],
+          elbow: [-0.38, 1.16, 0.09],
+          fingerDir: [-0.15, -0.22, 0.96],
+          palmDir: [0.05, -0.97, -0.22],
           handshape: 'open'
         },
         head: { pitch: 5, yaw: 8, roll: -4 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_aa'
       },
       {
         t: 1,
         right: {
-          pos: [-0.16, 1.31, 0.29],
-          elbow: [-0.36, 1.16, 0.07],
-          fingerDir: [-0.15, -0.25, 0.95],
-          palmDir: [0.05, -0.96, -0.25],
+          pos: [-0.18, 1.32, 0.31],
+          elbow: [-0.38, 1.16, 0.09],
+          fingerDir: [-0.15, -0.22, 0.96],
+          palmDir: [0.05, -0.97, -0.22],
           handshape: 'open'
         },
         head: { pitch: 4, yaw: 4, roll: -3 },
@@ -1053,10 +1053,10 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.07, 1.45, 0.24],
-          elbow: [-0.34, 1.21, 0.07],
-          fingerDir: [0.35, 0.22, 0.91],
-          palmDir: [0.92, 0.05, -0.38],
+          pos: [-0.10, 1.44, 0.27],
+          elbow: [-0.36, 1.21, 0.10],
+          fingerDir: [0.30, 0.22, 0.93],
+          palmDir: [0.92, 0.06, -0.38],
           handshape: 'letterC'
         },
         head: { pitch: 0, yaw: 0, roll: 0 },
@@ -1066,10 +1066,10 @@ export const LSM_SIGNS = {
       {
         t: 0.55,
         right: {
-          pos: [-0.03, 1.50, 0.19],
-          elbow: [-0.35, 1.28, 0.09],
-          fingerDir: [0.5, 0.65, 0.56],
-          palmDir: [0.82, -0.45, -0.35],
+          pos: [-0.07, 1.48, 0.24],
+          elbow: [-0.37, 1.27, 0.11],
+          fingerDir: [0.38, 0.55, 0.74],
+          palmDir: [0.85, -0.40, -0.33],
           handshape: 'letterC'
         },
         head: { pitch: -6, yaw: 0, roll: 0 },
@@ -1079,10 +1079,10 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.07, 1.46, 0.23],
-          elbow: [-0.34, 1.22, 0.07],
-          fingerDir: [0.35, 0.25, 0.9],
-          palmDir: [0.92, 0.05, -0.38],
+          pos: [-0.10, 1.45, 0.26],
+          elbow: [-0.36, 1.22, 0.10],
+          fingerDir: [0.30, 0.25, 0.92],
+          palmDir: [0.92, 0.06, -0.38],
           handshape: 'letterC'
         },
         head: { pitch: 0, yaw: 0, roll: 0 },
@@ -1105,47 +1105,47 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.14, 1.41, 0.28],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.16, 1.41, 0.30],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [-0.12, 0.97, 0.2],
           palmDir: [0.1, -0.18, 0.98],
           handshape: 'flatB'
         },
         head: { pitch: 2, yaw: 0, roll: 3 },
-        spine: { pitch: 2, yaw: 0 },
+        spine: { pitch: 1, yaw: 0 },
         viseme: 'viseme_PP'
       },
       {
         t: 0.32,
         right: {
-          pos: [-0.20, 1.41, 0.28],
-          elbow: [-0.37, 1.18, 0.06],
+          pos: [-0.22, 1.41, 0.30],
+          elbow: [-0.39, 1.18, 0.08],
           fingerDir: [0.14, 0.97, 0.2],
           palmDir: [0.1, -0.18, 0.98],
           handshape: 'flatB'
         },
         head: { pitch: 3, yaw: 0, roll: 4 },
-        spine: { pitch: 2, yaw: 0 },
+        spine: { pitch: 1, yaw: 0 },
         viseme: 'viseme_aa'
       },
       {
         t: 0.66,
         right: {
-          pos: [-0.13, 1.41, 0.28],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.15, 1.41, 0.30],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [-0.14, 0.97, 0.2],
           palmDir: [0.1, -0.18, 0.98],
           handshape: 'flatB'
         },
         head: { pitch: 2, yaw: 0, roll: 3 },
-        spine: { pitch: 2, yaw: 0 },
+        spine: { pitch: 1, yaw: 0 },
         viseme: 'viseme_O'
       },
       {
         t: 1,
         right: {
-          pos: [-0.19, 1.41, 0.28],
-          elbow: [-0.37, 1.18, 0.06],
+          pos: [-0.21, 1.41, 0.30],
+          elbow: [-0.39, 1.18, 0.08],
           fingerDir: [0.1, 0.98, 0.2],
           palmDir: [0.1, -0.18, 0.98],
           handshape: 'flatB'
@@ -1170,53 +1170,53 @@ export const LSM_SIGNS = {
       {
         t: 0,
         right: {
-          pos: [-0.14, 1.42, 0.28],
-          elbow: [-0.35, 1.19, 0.06],
+          pos: [-0.16, 1.42, 0.30],
+          elbow: [-0.37, 1.19, 0.08],
           fingerDir: [0.05, 0.85, 0.52],
           palmDir: [0.3, -0.5, 0.81],
           handshape: 'letterX'
         },
         head: { pitch: 2, yaw: 0, roll: 0 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_nn'
       },
       {
         t: 0.35,
         right: {
-          pos: [-0.14, 1.35, 0.29],
-          elbow: [-0.35, 1.15, 0.07],
+          pos: [-0.16, 1.35, 0.31],
+          elbow: [-0.37, 1.15, 0.09],
           fingerDir: [0.05, 0.35, 0.93],
           palmDir: [0.25, -0.9, 0.35],
           handshape: 'letterX'
         },
         head: { pitch: 6, yaw: 0, roll: 0 },
-        spine: { pitch: 4, yaw: 0 },
+        spine: { pitch: 3, yaw: 0 },
         viseme: 'viseme_E'
       },
       {
         t: 0.68,
         right: {
-          pos: [-0.14, 1.41, 0.28],
-          elbow: [-0.35, 1.18, 0.06],
+          pos: [-0.16, 1.41, 0.30],
+          elbow: [-0.37, 1.18, 0.08],
           fingerDir: [0.05, 0.82, 0.57],
           palmDir: [0.3, -0.55, 0.78],
           handshape: 'letterX'
         },
         head: { pitch: 2, yaw: 0, roll: 0 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_SS'
       },
       {
         t: 1,
         right: {
-          pos: [-0.14, 1.35, 0.29],
-          elbow: [-0.35, 1.15, 0.07],
+          pos: [-0.16, 1.35, 0.31],
+          elbow: [-0.37, 1.15, 0.09],
           fingerDir: [0.05, 0.38, 0.92],
           palmDir: [0.25, -0.88, 0.38],
           handshape: 'letterX'
         },
         head: { pitch: 5, yaw: 0, roll: 0 },
-        spine: { pitch: 3, yaw: 0 },
+        spine: { pitch: 2, yaw: 0 },
         viseme: 'viseme_sil'
       }
     ]
@@ -1229,16 +1229,16 @@ export const LSM_SIGNS = {
     twoHands: false,
     expression: 'warm',
     expressionLabel: 'Presentación',
-    description: 'Dedo índice derecho señalando suavemente el centro del propio pecho.',
+    description: 'Dedo índice derecho señalando suavemente el centro del propio pecho sin atravesarlo.',
     durationMs: 1050,
     keyframes: [
       {
         t: 0,
         right: {
-          pos: [-0.07, 1.38, 0.25],
-          elbow: [-0.33, 1.18, 0.06],
-          fingerDir: [0.35, 0.22, -0.91],
-          palmDir: [0.15, -0.96, -0.22],
+          pos: [-0.12, 1.36, 0.35],
+          elbow: [-0.36, 1.18, 0.12],
+          fingerDir: [0.42, 0.12, -0.90],
+          palmDir: [0.15, -0.98, -0.12],
           handshape: 'pointIndex'
         },
         head: { pitch: 2, yaw: 0, roll: 0 },
@@ -1248,10 +1248,10 @@ export const LSM_SIGNS = {
       {
         t: 0.55,
         right: {
-          pos: [-0.01, 1.38, 0.19],
-          elbow: [-0.32, 1.18, 0.05],
-          fingerDir: [0.25, 0.15, -0.95],
-          palmDir: [0.12, -0.97, -0.15],
+          pos: [-0.07, 1.36, 0.33],
+          elbow: [-0.35, 1.18, 0.12],
+          fingerDir: [0.38, 0.10, -0.92],
+          palmDir: [0.12, -0.98, -0.10],
           handshape: 'pointIndex'
         },
         head: { pitch: 4, yaw: 0, roll: 0 },
@@ -1261,10 +1261,10 @@ export const LSM_SIGNS = {
       {
         t: 1,
         right: {
-          pos: [-0.02, 1.38, 0.20],
-          elbow: [-0.32, 1.18, 0.05],
-          fingerDir: [0.25, 0.15, -0.95],
-          palmDir: [0.12, -0.97, -0.15],
+          pos: [-0.08, 1.36, 0.335],
+          elbow: [-0.35, 1.18, 0.12],
+          fingerDir: [0.38, 0.10, -0.92],
+          palmDir: [0.12, -0.98, -0.10],
           handshape: 'pointIndex'
         },
         head: { pitch: 2, yaw: 0, roll: 0 },

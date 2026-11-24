@@ -294,6 +294,197 @@ const _qLocal = new THREE.Quaternion();
 const _qTmpA = new THREE.Quaternion();
 const _qTmpB = new THREE.Quaternion();
 const _euler = new THREE.Euler();
+const _colBonePos = new THREE.Vector3();
+const _colBoneQuat = new THREE.Quaternion();
+const _colBoneQuatInv = new THREE.Quaternion();
+const _colCenterW = new THREE.Vector3();
+const _colSampleW = new THREE.Vector3();
+const _colLocal = new THREE.Vector3();
+const _colNormalL = new THREE.Vector3();
+const _colPushW = new THREE.Vector3();
+const _colTotalPush = new THREE.Vector3();
+const _colFingerW = new THREE.Vector3();
+const _colPalmW = new THREE.Vector3();
+const _colSideW = new THREE.Vector3();
+const _colRightPalm = new THREE.Vector3();
+const _colLeftPalm = new THREE.Vector3();
+const _colSep = new THREE.Vector3();
+
+/**
+ * Volúmenes anatómicos elipsoidales anclados al esqueleto real de avatar-lsm.glb
+ * (medidos contra la malla real: pecho maxZ=0.157, abdomen maxZ=0.151, cabeza/cabello maxZ=0.152)
+ * más margen de seguridad de ~2.2 cm para evitar cualquier penetración (clipping).
+ */
+const BODY_COLLIDERS = [
+  { bone: 'Spine1', offset: [0, -0.04, 0.032], radii: [0.158, 0.165, 0.142] },
+  { bone: 'Spine2', offset: [0, -0.01, 0.034], radii: [0.205, 0.145, 0.146] },
+  { bone: 'Neck', offset: [0, 0.02, 0.018], radii: [0.110, 0.072, 0.095] },
+  { bone: 'Head', offset: [0, 0.072, 0.018], radii: [0.142, 0.148, 0.148] }
+];
+
+function computeActiveBodyColliders() {
+  const active = [];
+  for (const spec of BODY_COLLIDERS) {
+    const bone = bonesByName[spec.bone];
+    if (!bone) continue;
+    bone.getWorldPosition(_colBonePos);
+    bone.getWorldQuaternion(_colBoneQuat);
+    const center = new THREE.Vector3(...spec.offset).applyQuaternion(_colBoneQuat).add(_colBonePos);
+    active.push({
+      center,
+      quat: _colBoneQuat.clone(),
+      quatInv: _colBoneQuat.clone().invert(),
+      radii: spec.radii
+    });
+  }
+  return active;
+}
+
+function estimateFingerReachMeters(hs) {
+  if (!hs) return 0.14;
+  // Si al menos un dedo (ej. índice en YO / D / H) está extendido, contemplar su alcance completo (~16.8 cm)
+  const fingerKeys = ['index', 'middle', 'ring', 'pinky'];
+  let minCurl = 180;
+  for (const k of fingerKeys) {
+    const f = hs[k] || [20, 20, 15];
+    const sum = (f[0] || 0) + (f[1] || 0);
+    if (sum < minCurl) minCurl = sum;
+  }
+  // 0° -> 0.168 m (dedo recto extendido), 170° -> 0.098 m (puño cerrado)
+  const extRatio = 1 - clamp(minCurl / 170, 0, 1);
+  return 0.098 + extRatio * 0.070;
+}
+
+function computePushOutFromEllipsoid(pointW, sampleRadius, collider, outPush) {
+  _colLocal.copy(pointW).sub(collider.center).applyQuaternion(collider.quatInv);
+  const rx = collider.radii[0] + sampleRadius;
+  const ry = collider.radii[1] + sampleRadius;
+  const rz = collider.radii[2] + sampleRadius;
+
+  const nx = _colLocal.x / rx;
+  const ny = _colLocal.y / ry;
+  const nz = _colLocal.z / rz;
+  const k2 = nx * nx + ny * ny + nz * nz;
+  if (k2 >= 1) {
+    outPush.set(0, 0, 0);
+    return 0;
+  }
+
+  const k = Math.sqrt(Math.max(1e-6, k2));
+  // Empuje perpendicular a la superficie elipsoidal hacia afuera, priorizando el frente (+Z)
+  _colNormalL.set(nx / rx, ny / ry, nz / rz);
+  if (_colLocal.z >= -0.025 && _colNormalL.z < 0.35) {
+    _colNormalL.z = Math.max(_colNormalL.z, 0.55);
+  }
+  if (_colNormalL.lengthSq() < 1e-6) {
+    _colNormalL.set(0, 0, 1);
+  } else {
+    _colNormalL.normalize();
+  }
+
+  // Profundidad exacta en dirección radial proyectada
+  const radialScale = (1 - k) / Math.max(1e-4, Math.hypot(_colNormalL.x / rx, _colNormalL.y / ry, _colNormalL.z / rz));
+  outPush.copy(_colNormalL).multiplyScalar(radialScale + 0.002).applyQuaternion(collider.quat);
+  return radialScale;
+}
+
+/**
+ * Resuelve en tiempo real colisiones de muñeca, palma, yemas de dedos, pulgar y antebrazo
+ * contra el torso, cuello y cabeza del avatar, más separación mutua entre ambas manos.
+ */
+function resolveAllCollisions(rightArm, leftArm) {
+  const colliders = computeActiveBodyColliders();
+  if (!colliders.length) return;
+
+  const resolveSingleArm = (side, arm) => {
+    const ext = estimateFingerReachMeters(arm.handshape);
+    _colFingerW.set(0, 1, 0).applyQuaternion(arm.handQuat).normalize();
+    _colPalmW.set(0, 0, 1).applyQuaternion(arm.handQuat).normalize();
+    _colSideW.set(1, 0, 0).applyQuaternion(arm.handQuat).normalize();
+    const thumbSideSign = side === 'Right' ? 1 : -1;
+
+    // 3 iteraciones rápidas para que la mano deslice suavemente alrededor de pecho, barbilla o cabeza
+    for (let iter = 0; iter < 3; iter++) {
+      _colTotalPush.set(0, 0, 0);
+      let maxPen = 0;
+
+      const samples = [
+        { ox: 0, oy: 0, oz: 0, r: 0.032 }, // muñeca
+        { f: 0.072, p: 0.004, s: 0, r: 0.036 }, // centro palma
+        { f: 0.072 + 0.45 * (ext - 0.072), p: 0.005, s: 0, r: 0.030 }, // nudillos/falanges
+        { f: ext, p: 0.006, s: 0, r: 0.024 }, // yemas de los dedos
+        { f: 0.065, p: 0.015, s: 0.042 * thumbSideSign, r: 0.024 }, // zona del pulgar
+        { f: 0.078, p: -0.018, s: 0, r: 0.024 } // dorso de la mano
+      ];
+
+      for (const sp of samples) {
+        _colSampleW.set(arm.pos[0], arm.pos[1], arm.pos[2]);
+        if (sp.f) _colSampleW.addScaledVector(_colFingerW, sp.f);
+        if (sp.p) _colSampleW.addScaledVector(_colPalmW, sp.p);
+        if (sp.s) _colSampleW.addScaledVector(_colSideW, sp.s);
+
+        for (const col of colliders) {
+          const pen = computePushOutFromEllipsoid(_colSampleW, sp.r, col, _colPushW);
+          if (pen > maxPen) {
+            maxPen = pen;
+            _colTotalPush.copy(_colPushW);
+          }
+        }
+      }
+
+      if (maxPen <= 0.0005) break;
+      arm.pos[0] += _colTotalPush.x;
+      arm.pos[1] += _colTotalPush.y;
+      arm.pos[2] += _colTotalPush.z;
+    }
+
+    // Proteger también el punto medio del antebrazo y el codo contra el torso (pecho/abdomen)
+    const torsoColliders = colliders.slice(0, 2);
+    for (const frac of [0.55, 0.85]) {
+      _colSampleW.set(
+        lerp(arm.pos[0], arm.elbow[0], frac),
+        lerp(arm.pos[1], arm.elbow[1], frac),
+        lerp(arm.pos[2], arm.elbow[2], frac)
+      );
+      for (const col of torsoColliders) {
+        const pen = computePushOutFromEllipsoid(_colSampleW, 0.042, col, _colPushW);
+        if (pen > 0.001) {
+          arm.elbow[0] += _colPushW.x * 1.15;
+          arm.elbow[1] += _colPushW.y * 0.6;
+          arm.elbow[2] += Math.max(0, _colPushW.z) * 1.15;
+        }
+      }
+    }
+  };
+
+  resolveSingleArm('Right', rightArm);
+  resolveSingleArm('Left', leftArm);
+
+  // Separación mutua suave entre mano derecha e izquierda para señas a 2 manos (Gracias, Ayuda)
+  _colFingerW.set(0, 1, 0).applyQuaternion(rightArm.handQuat).normalize();
+  _colRightPalm.set(rightArm.pos[0], rightArm.pos[1], rightArm.pos[2]).addScaledVector(_colFingerW, 0.075);
+
+  _colFingerW.set(0, 1, 0).applyQuaternion(leftArm.handQuat).normalize();
+  _colLeftPalm.set(leftArm.pos[0], leftArm.pos[1], leftArm.pos[2]).addScaledVector(_colFingerW, 0.075);
+
+  _colSep.subVectors(_colRightPalm, _colLeftPalm);
+  const handDist = _colSep.length();
+  const minPalmSeparation = 0.082;
+  if (handDist < minPalmSeparation) {
+    if (handDist < 1e-4) {
+      _colSep.set(-0.3, 0.9, 0.2).normalize();
+    } else {
+      _colSep.divideScalar(handDist);
+    }
+    const push = (minPalmSeparation - handDist) * 0.55;
+    rightArm.pos[0] += _colSep.x * push;
+    rightArm.pos[1] += Math.max(0, _colSep.y) * push + push * 0.25;
+    rightArm.pos[2] += Math.max(0, _colSep.z) * push;
+
+    leftArm.pos[0] -= _colSep.x * push;
+    leftArm.pos[1] -= Math.max(0, _colSep.y) * push * 0.7;
+  }
+}
 
 function buildBasisQuaternion(yDir, zHint, outQuat) {
   _vAxisY.copy(yDir).normalize();
@@ -1089,8 +1280,13 @@ function animate(now) {
     applyTorsoAndHead(currentHead, currentSpine, breathWave);
     avatarRoot.updateMatrixWorld(true);
 
-    solveTwoBoneArmIK('Right', currentRightArm);
-    solveTwoBoneArmIK('Left', currentLeftArm);
+    // Copias temporales resueltas contra colisiones del cuerpo y entre ambas manos (sin alterar el smoothing base)
+    const safeRightArm = snapshotArmState(currentRightArm);
+    const safeLeftArm = snapshotArmState(currentLeftArm);
+    resolveAllCollisions(safeRightArm, safeLeftArm);
+
+    solveTwoBoneArmIK('Right', safeRightArm);
+    solveTwoBoneArmIK('Left', safeLeftArm);
     applyFacialExpression(expressionKey, visemeWeights, gazeDownWeight, dt);
   }
 
