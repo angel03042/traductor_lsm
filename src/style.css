@@ -1063,10 +1063,12 @@ select,#word-name{font-size:16px}
 
 .alphabet-letter-watermark {
   position: absolute;
-  left: 16px;
-  bottom: 4px;
+  left: 18px;
+  bottom: 40px;
   display: flex;
   flex-direction: column;
+  pointer-events: none;
+  z-index: 3;
 }
 .alphabet-letter-watermark strong {
   font-family: 'Manrope', sans-serif;
@@ -1662,7 +1664,7 @@ select,#word-name{font-size:16px}
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   color: #f3faf5;
-  max-width: 72%;
+  max-width: 58%;
 }
 .avatar-sign-caption strong {
   display: block;
@@ -1884,16 +1886,144 @@ select,#word-name{font-size:16px}
   background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
-@media (max-width: 720px) {
+@media (max-width: 768px) {
+  /* Evitar que los textos/controles tapen el avatar humano 3D en móvil */
   .avatar-3d-stage {
-    height: 360px;
+    height: auto;
+    margin: 0 0 12px;
+    display: flex;
+    flex-direction: column;
   }
-  .avatar-3d-bottom-hud {
+  .avatar-3d-top-hud {
+    position: static;
+    order: 1;
+    padding: 10px 12px;
+    background: rgba(9, 24, 19, 0.62);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    pointer-events: auto;
     flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
+  }
+  .avatar-cam-presets {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cam-pill {
+    flex: none;
+    white-space: nowrap;
+  }
+  .avatar-3d-canvas-host {
+    order: 2;
+    height: clamp(300px, 50vh, 390px);
+  }
+  .avatar-3d-bottom-hud {
+    position: static;
+    order: 3;
+    padding: 10px 12px;
+    background: rgba(9, 24, 19, 0.72);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
   .avatar-sign-caption {
     max-width: 100%;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+  }
+  .avatar-sign-caption strong {
+    font-size: 14.5px;
+  }
+  .avatar-sign-caption span {
+    font-size: 12px;
+  }
+  .avatar-expression-pill {
+    white-space: normal;
+    font-size: 11px;
+  }
+  .avatar-timeline-wrap,
+  .avatar-playback-bar {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .avatar-playback-primary {
+    width: 100%;
+  }
+  .avatar-playback-primary .button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .spell-speed-group {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .avatar-input-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .avatar-input-actions .mic-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .avatar-input-right-btns {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .avatar-input-right-btns .button.primary {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* Evitar que la letra y controles tapen la mano 3D en Abecedario LSM en móvil */
+  .alphabet-stage {
+    padding: 12px;
+    gap: 10px;
+  }
+  .alphabet-stage-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .camera-3d-presets {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .camera-3d-btn {
+    flex: none;
+    white-space: nowrap;
+  }
+  .alphabet-3d-canvas {
+    height: clamp(250px, 42vh, 310px);
+  }
+  .alphabet-letter-watermark {
+    position: static;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(11, 28, 22, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .alphabet-letter-watermark strong {
+    font-size: 28px;
+  }
+  .alphabet-letter-watermark span {
+    margin-top: 0;
+    font-size: 12px;
+  }
+  .alphabet-stage-bottom {
+    font-size: 11px;
   }
 }
 

@@ -270,6 +270,7 @@ let armLengths = {
 
 let isDragging = false;
 let previousPointer = { x: 0, y: 0 };
+let canvasAspect = 1.25;
 
 // Vectores temporales reutilizables
 const _vS = new THREE.Vector3();
@@ -993,8 +994,9 @@ function initThreeScene() {
 
   const width = container.clientWidth || 460;
   const height = container.clientHeight || 400;
+  canvasAspect = width / Math.max(1, height);
 
-  camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 40);
+  camera = new THREE.PerspectiveCamera(32, canvasAspect, 0.1, 40);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1109,7 +1111,8 @@ function initThreeScene() {
     if (!container || !renderer || !camera) return;
     const w = container.clientWidth || 460;
     const h = container.clientHeight || 400;
-    camera.aspect = w / h;
+    canvasAspect = w / Math.max(1, h);
+    camera.aspect = canvasAspect;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   });
@@ -1133,11 +1136,15 @@ function animate(now) {
   currentCamera.targetX = lerp(currentCamera.targetX, targetCamera.targetX, camFactor);
   currentCamera.targetY = lerp(currentCamera.targetY, targetCamera.targetY, camFactor);
 
+  // Compensar distancia en pantallas estrechas (móvil) para que brazos y manos no se corten
+  const aspectBoost = canvasAspect < 1.12 ? Math.min(1.42, 1.12 / Math.max(0.72, canvasAspect)) : 1;
+  const effectiveDist = currentCamera.distance * aspectBoost;
+
   const cosP = Math.cos(currentCamera.polar);
   camera.position.set(
-    currentCamera.targetX + currentCamera.distance * Math.sin(currentCamera.azimuth) * cosP,
-    currentCamera.targetY + currentCamera.distance * Math.sin(currentCamera.polar),
-    0.12 + currentCamera.distance * Math.cos(currentCamera.azimuth) * cosP
+    currentCamera.targetX + effectiveDist * Math.sin(currentCamera.azimuth) * cosP,
+    currentCamera.targetY + effectiveDist * Math.sin(currentCamera.polar),
+    0.12 + effectiveDist * Math.cos(currentCamera.azimuth) * cosP
   );
   camera.lookAt(currentCamera.targetX, currentCamera.targetY, 0.04);
 

@@ -980,15 +980,15 @@ onBeforeUnmount(() => {
       <div v-if="modelLoading" class="model-3d-loading">
         Cargando escultura 3D…
       </div>
+    </div>
 
-      <div v-if="!hideLetterBadge" class="alphabet-letter-watermark">
-        <strong>{{ letterData.letter }}</strong>
-        <span>Letra {{ letterData.name }} · {{ letterData.orientation }}</span>
-      </div>
-      <div v-else class="alphabet-letter-watermark quiz-watermark">
-        <strong>?</strong>
-        <span>Gira la mano 3D para identificarla</span>
-      </div>
+    <div v-if="!hideLetterBadge" class="alphabet-letter-watermark">
+      <strong>{{ letterData.letter }}</strong>
+      <span>Letra {{ letterData.name }} · {{ letterData.orientation }}</span>
+    </div>
+    <div v-else class="alphabet-letter-watermark quiz-watermark">
+      <strong>?</strong>
+      <span>Gira la mano 3D para identificarla</span>
     </div>
 
     <div class="alphabet-stage-bottom">
