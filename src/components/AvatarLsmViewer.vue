@@ -17,9 +17,9 @@ const props = defineProps({
     type: Object,
     default: null
   },
-  isPlaying: {
-    type: Boolean,
-    default: false
+  playbackStatus: {
+    type: String,
+    default: 'idle' // 'idle' | 'playing' | 'paused' | 'finished'
   },
   playbackSpeed: {
     type: Number,
@@ -35,7 +35,9 @@ const emit = defineEmits(['item-finished', 'progress']);
 
 const containerRef = ref(null);
 const modelLoading = ref(true);
+const modelReady = ref(false);
 const modelError = ref('');
+const isEntering = ref(false);
 const activeCameraPreset = ref('front');
 
 const CAMERA_PRESETS = {
@@ -45,61 +47,132 @@ const CAMERA_PRESETS = {
   profile: { azimuth: -0.85, polar: 0.06, distance: 1.32, targetX: -0.02, targetY: 1.43, label: 'Perfil' }
 };
 
-// Recetas de expresiones faciales ARKit para gramática no manual de la LSM
+// Expresiones faciales ARKit para gramática no manual de la LSM
 const EXPRESSION_PRESETS = {
   neutral: {
     mouthSmileLeft: 0.14,
     mouthSmileRight: 0.14,
-    browInnerUp: 0.05
+    browInnerUp: 0.04
+  },
+  welcome: {
+    mouthSmileLeft: 0.62,
+    mouthSmileRight: 0.62,
+    cheekSquintLeft: 0.28,
+    cheekSquintRight: 0.28,
+    browInnerUp: 0.22,
+    browOuterUpLeft: 0.18,
+    browOuterUpRight: 0.18
   },
   happy: {
-    mouthSmileLeft: 0.56,
-    mouthSmileRight: 0.56,
-    cheekSquintLeft: 0.25,
-    cheekSquintRight: 0.25,
-    browInnerUp: 0.14,
+    mouthSmileLeft: 0.58,
+    mouthSmileRight: 0.58,
+    cheekSquintLeft: 0.26,
+    cheekSquintRight: 0.26,
+    browInnerUp: 0.15,
     browOuterUpLeft: 0.12,
     browOuterUpRight: 0.12
   },
   warm: {
-    mouthSmileLeft: 0.34,
-    mouthSmileRight: 0.34,
-    cheekSquintLeft: 0.12,
-    cheekSquintRight: 0.12,
+    mouthSmileLeft: 0.36,
+    mouthSmileRight: 0.36,
+    cheekSquintLeft: 0.14,
+    cheekSquintRight: 0.14,
     browInnerUp: 0.12
   },
   question: {
-    browInnerUp: 0.68,
-    browOuterUpLeft: 0.56,
-    browOuterUpRight: 0.56,
-    eyeWideLeft: 0.34,
-    eyeWideRight: 0.34,
+    browInnerUp: 0.72,
+    browOuterUpLeft: 0.58,
+    browOuterUpRight: 0.58,
+    eyeWideLeft: 0.32,
+    eyeWideRight: 0.32,
     mouthSmileLeft: 0.08,
     mouthSmileRight: 0.08
   },
   negative: {
-    browDownLeft: 0.58,
-    browDownRight: 0.58,
-    mouthFrownLeft: 0.44,
-    mouthFrownRight: 0.44,
-    mouthPressLeft: 0.28,
-    mouthPressRight: 0.28
+    browDownLeft: 0.62,
+    browDownRight: 0.62,
+    mouthFrownLeft: 0.46,
+    mouthFrownRight: 0.46,
+    mouthPressLeft: 0.30,
+    mouthPressRight: 0.30
   },
   sorry: {
-    browInnerUp: 0.72,
-    mouthFrownLeft: 0.38,
-    mouthFrownRight: 0.38,
-    eyeSquintLeft: 0.15,
-    eyeSquintRight: 0.15
+    browInnerUp: 0.76,
+    mouthFrownLeft: 0.40,
+    mouthFrownRight: 0.40,
+    eyeSquintLeft: 0.16,
+    eyeSquintRight: 0.16
   }
 };
 
-const ALL_EXPRESSION_KEYS = [
+// Coreografía de bienvenida al entrar al módulo Español -> LSM
+const ENTRANCE_GREETING = {
+  durationMs: 1850,
+  twoHands: false,
+  keyframes: [
+    {
+      t: 0,
+      right: REST_RIGHT_ARM,
+      head: { pitch: 4, yaw: -8, roll: 0 },
+      spine: { pitch: 1, yaw: -4 },
+      viseme: 'viseme_sil'
+    },
+    {
+      t: 0.28,
+      right: {
+        pos: [-0.24, 1.53, 0.25],
+        elbow: [-0.38, 1.25, 0.06],
+        fingerDir: [-0.24, 0.95, 0.18],
+        palmDir: [0.08, -0.1, 0.99],
+        handshape: 'open'
+      },
+      head: { pitch: -2, yaw: 2, roll: -4 },
+      spine: { pitch: 1, yaw: 0 },
+      viseme: 'viseme_O'
+    },
+    {
+      t: 0.52,
+      right: {
+        pos: [-0.19, 1.54, 0.26],
+        elbow: [-0.37, 1.26, 0.07],
+        fingerDir: [0.22, 0.96, 0.18],
+        palmDir: [0.06, -0.1, 0.99],
+        handshape: 'open'
+      },
+      head: { pitch: 2, yaw: 0, roll: 4 },
+      spine: { pitch: 2, yaw: 0 },
+      viseme: 'viseme_aa'
+    },
+    {
+      t: 0.74,
+      right: {
+        pos: [-0.24, 1.52, 0.25],
+        elbow: [-0.38, 1.25, 0.06],
+        fingerDir: [-0.16, 0.97, 0.18],
+        palmDir: [0.08, -0.1, 0.99],
+        handshape: 'open'
+      },
+      head: { pitch: 1, yaw: 0, roll: -2 },
+      spine: { pitch: 1, yaw: 0 },
+      viseme: 'viseme_sil'
+    },
+    {
+      t: 1,
+      right: REST_RIGHT_ARM,
+      head: { pitch: 0, yaw: 0, roll: 0 },
+      spine: { pitch: 0, yaw: 0 },
+      viseme: 'viseme_sil'
+    }
+  ]
+};
+
+const ALL_MORPH_KEYS = [
   'mouthSmileLeft', 'mouthSmileRight', 'cheekSquintLeft', 'cheekSquintRight',
   'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'browDownLeft', 'browDownRight',
   'eyeWideLeft', 'eyeWideRight', 'eyeSquintLeft', 'eyeSquintRight',
   'mouthFrownLeft', 'mouthFrownRight', 'mouthPressLeft', 'mouthPressRight',
   'eyeBlinkLeft', 'eyeBlinkRight',
+  'eyeLookDownLeft', 'eyeLookDownRight', 'eyeLookInLeft', 'eyeLookOutRight',
   'viseme_sil', 'viseme_PP', 'viseme_FF', 'viseme_TH', 'viseme_DD', 'viseme_kk',
   'viseme_CH', 'viseme_SS', 'viseme_nn', 'viseme_RR', 'viseme_aa', 'viseme_E',
   'viseme_I', 'viseme_O', 'viseme_U'
@@ -108,40 +181,81 @@ const ALL_EXPRESSION_KEYS = [
 const degToRad = deg => (deg * Math.PI) / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const smootherstep = t => {
+  const x = clamp(t, 0, 1);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+};
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+// Amortiguación crítica (spring) para movimiento orgánico sin rebotes ni saltos bruscos
+function smoothDamp(current, target, velObj, key, smoothTime, dt) {
+  const st = Math.max(0.015, smoothTime);
+  const omega = 2 / st;
+  const x = omega * dt;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (velObj[key] + omega * change) * dt;
+  velObj[key] = (velObj[key] - omega * temp) * exp;
+  return target + (change + temp) * exp;
+}
 
 const activeBadge = computed(() => {
-  if (!props.currentItem) {
+  if (isEntering.value) {
+    return {
+      mode: 'Bienvenida',
+      title: '¡Hola! Intérprete listo',
+      detail: 'Escribe o dicta una frase en español para comenzar',
+      expression: 'Saludo cordial'
+    };
+  }
+  if (props.playbackStatus === 'idle' || !props.currentItem) {
     return {
       mode: 'En espera',
       title: 'Avatar listo en LSM',
-      detail: 'Escribe o dicta una frase para verla animada en 3D',
-      expression: 'Neutra'
+      detail: 'Pulsa Reproducir señas para iniciar la frase desde el principio',
+      expression: 'Atenta'
     };
   }
+  if (props.playbackStatus === 'finished') {
+    return {
+      mode: 'Secuencia completada',
+      title: 'Frase finalizada',
+      detail: 'Pulsa Reproducir señas para verla de nuevo desde el inicio',
+      expression: 'Cordial'
+    };
+  }
+  const pausedPrefix = props.playbackStatus === 'paused' ? 'Pausado · ' : '';
   if (props.currentItem.type === 'letter') {
     return {
-      mode: `Deletreo 3D · ${props.currentItem.letterIndex + 1}/${props.currentItem.letterTotal}`,
+      mode: `${pausedPrefix}Deletreo 3D · ${props.currentItem.letterIndex + 1}/${props.currentItem.letterTotal}`,
       title: `Letra ${props.currentItem.letter}`,
       detail: `Deletreando “${props.currentItem.parentWord}”`,
       expression: props.currentItem.expressionLabel || 'Deletreo claro'
     };
   }
   return {
-    mode: props.currentItem.twoHands ? 'Seña LSM · 2 manos' : 'Seña LSM',
+    mode: `${pausedPrefix}${props.currentItem.twoHands ? 'Seña LSM · 2 manos' : 'Seña LSM'}`,
     title: props.currentItem.label,
     detail: props.currentItem.description,
     expression: props.currentItem.expressionLabel || 'Neutra'
   };
 });
 
+// La cámara arranca ligeramente abierta para la animación de entrada
 const targetCamera = { ...CAMERA_PRESETS.front };
-const currentCamera = { ...CAMERA_PRESETS.front };
+const currentCamera = {
+  azimuth: -0.22,
+  polar: 0.07,
+  distance: 1.54,
+  targetX: 0,
+  targetY: 1.40
+};
 
 let scene = null;
 let camera = null;
 let renderer = null;
 let envRenderTarget = null;
+let studioRingMesh = null;
 let resizeObserver = null;
 let animationFrameId = 0;
 let avatarRoot = null;
@@ -157,43 +271,7 @@ let armLengths = {
 let isDragging = false;
 let previousPointer = { x: 0, y: 0 };
 
-// Estado interpolado continuo de brazos, manos, cabeza, torso y rostro
-function cloneArmPose(src) {
-  const hs = typeof src.handshape === 'string' ? HANDSHAPES[src.handshape] || HANDSHAPES.relaxed : src.handshape;
-  return {
-    pos: [...src.pos],
-    elbow: [...src.elbow],
-    fingerDir: [...src.fingerDir],
-    palmDir: [...src.palmDir],
-    handshape: {
-      thumb: [...hs.thumb],
-      index: [...hs.index],
-      middle: [...hs.middle],
-      ring: [...hs.ring],
-      pinky: [...hs.pinky]
-    }
-  };
-}
-
-let currentRightArm = cloneArmPose(REST_RIGHT_ARM);
-let currentLeftArm = cloneArmPose(REST_LEFT_ARM);
-let currentHead = { pitch: 0, yaw: 0, roll: 0 };
-let currentSpine = { pitch: 0, yaw: 0 };
-const currentMorphs = Object.fromEntries(ALL_EXPRESSION_KEYS.map(k => [k, 0]));
-
-// Control de tiempos del elemento actual
-let itemElapsedMs = 0;
-let itemCompleted = false;
-let lastFrameTime = 0;
-let lastLetterCode = '';
-let doubleLetterOffset = 0;
-
-// Parpadeo natural automático
-let nextBlinkAt = 2.6;
-let blinkPhase = 0;
-let idleClock = 0;
-
-// Vectores temporales reutilizables para evitar allocaciones por frame
+// Vectores temporales reutilizables
 const _vS = new THREE.Vector3();
 const _vT = new THREE.Vector3();
 const _vP = new THREE.Vector3();
@@ -213,123 +291,9 @@ const _mat4 = new THREE.Matrix4();
 const _qParentWorld = new THREE.Quaternion();
 const _qTargetWorld = new THREE.Quaternion();
 const _qLocal = new THREE.Quaternion();
+const _qTmpA = new THREE.Quaternion();
+const _qTmpB = new THREE.Quaternion();
 const _euler = new THREE.Euler();
-
-function setCameraPreset(presetKey) {
-  const preset = CAMERA_PRESETS[presetKey];
-  if (!preset) return;
-  activeCameraPreset.value = presetKey;
-  targetCamera.azimuth = preset.azimuth;
-  targetCamera.polar = preset.polar;
-  targetCamera.distance = preset.distance;
-  targetCamera.targetX = preset.targetX;
-  targetCamera.targetY = preset.targetY;
-}
-
-function lerpVec3Array(cur, tgt, factor) {
-  cur[0] = lerp(cur[0], tgt[0], factor);
-  cur[1] = lerp(cur[1], tgt[1], factor);
-  cur[2] = lerp(cur[2], tgt[2], factor);
-}
-
-function lerpHandshape(cur, tgt, factor) {
-  for (const key of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
-    for (let i = 0; i < 4; i++) {
-      cur[key][i] = lerp(cur[key][i], tgt[key][i], factor);
-    }
-  }
-}
-
-function lerpArmPose(cur, tgt, factor) {
-  lerpVec3Array(cur.pos, tgt.pos, factor);
-  lerpVec3Array(cur.elbow, tgt.elbow, factor);
-  lerpVec3Array(cur.fingerDir, tgt.fingerDir, factor);
-  lerpVec3Array(cur.palmDir, tgt.palmDir, factor);
-  lerpHandshape(cur.handshape, tgt.handshape, factor);
-}
-
-function resolveHandshape(hs) {
-  if (!hs) return HANDSHAPES.relaxed;
-  return typeof hs === 'string' ? HANDSHAPES[hs] || HANDSHAPES.relaxed : hs;
-}
-
-function sampleArmBetween(armA, armB, alpha) {
-  const a = armA || REST_LEFT_ARM;
-  const b = armB || REST_LEFT_ARM;
-  const hsA = resolveHandshape(a.handshape);
-  const hsB = resolveHandshape(b.handshape);
-  const hs = {};
-  for (const key of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
-    hs[key] = [
-      lerp(hsA[key][0], hsB[key][0], alpha),
-      lerp(hsA[key][1], hsB[key][1], alpha),
-      lerp(hsA[key][2], hsB[key][2], alpha),
-      lerp(hsA[key][3], hsB[key][3], alpha)
-    ];
-  }
-  return {
-    pos: [lerp(a.pos[0], b.pos[0], alpha), lerp(a.pos[1], b.pos[1], alpha), lerp(a.pos[2], b.pos[2], alpha)],
-    elbow: [lerp(a.elbow[0], b.elbow[0], alpha), lerp(a.elbow[1], b.elbow[1], alpha), lerp(a.elbow[2], b.elbow[2], alpha)],
-    fingerDir: [
-      lerp(a.fingerDir[0], b.fingerDir[0], alpha),
-      lerp(a.fingerDir[1], b.fingerDir[1], alpha),
-      lerp(a.fingerDir[2], b.fingerDir[2], alpha)
-    ],
-    palmDir: [
-      lerp(a.palmDir[0], b.palmDir[0], alpha),
-      lerp(a.palmDir[1], b.palmDir[1], alpha),
-      lerp(a.palmDir[2], b.palmDir[2], alpha)
-    ],
-    handshape: hs
-  };
-}
-
-function sampleSignKeyframes(sign, progress) {
-  const kfs = sign.keyframes;
-  if (!kfs || !kfs.length) {
-    return {
-      right: cloneArmPose(REST_RIGHT_ARM),
-      left: cloneArmPose(REST_LEFT_ARM),
-      head: { pitch: 0, yaw: 0, roll: 0 },
-      spine: { pitch: 0, yaw: 0 },
-      viseme: 'viseme_sil'
-    };
-  }
-  const t = clamp(progress, 0, 1);
-  let idx = 0;
-  while (idx < kfs.length - 2 && t > kfs[idx + 1].t) {
-    idx++;
-  }
-  const k0 = kfs[idx];
-  const k1 = kfs[Math.min(idx + 1, kfs.length - 1)];
-  const span = Math.max(0.0001, k1.t - k0.t);
-  const localAlpha = easeInOutCubic(clamp((t - k0.t) / span, 0, 1));
-
-  const right = sampleArmBetween(k0.right || REST_RIGHT_ARM, k1.right || REST_RIGHT_ARM, localAlpha);
-  const left = sign.twoHands
-    ? sampleArmBetween(k0.left || REST_LEFT_ARM, k1.left || REST_LEFT_ARM, localAlpha)
-    : cloneArmPose(REST_LEFT_ARM);
-
-  const h0 = k0.head || { pitch: 0, yaw: 0, roll: 0 };
-  const h1 = k1.head || { pitch: 0, yaw: 0, roll: 0 };
-  const s0 = k0.spine || { pitch: 0, yaw: 0 };
-  const s1 = k1.spine || { pitch: 0, yaw: 0 };
-
-  return {
-    right,
-    left,
-    head: {
-      pitch: lerp(h0.pitch, h1.pitch, localAlpha),
-      yaw: lerp(h0.yaw, h1.yaw, localAlpha),
-      roll: lerp(h0.roll, h1.roll, localAlpha)
-    },
-    spine: {
-      pitch: lerp(s0.pitch, s1.pitch, localAlpha),
-      yaw: lerp(s0.yaw, s1.yaw, localAlpha)
-    },
-    viseme: localAlpha < 0.5 ? k0.viseme || 'viseme_sil' : k1.viseme || 'viseme_sil'
-  };
-}
 
 function buildBasisQuaternion(yDir, zHint, outQuat) {
   _vAxisY.copy(yDir).normalize();
@@ -345,20 +309,306 @@ function buildBasisQuaternion(yDir, zHint, outQuat) {
   return outQuat;
 }
 
+function armSpecToHandQuat(armSpec, outQuat = new THREE.Quaternion()) {
+  const f = _vFinger.set(armSpec.fingerDir[0], armSpec.fingerDir[1], armSpec.fingerDir[2]);
+  const p = _vPalm.set(armSpec.palmDir[0], armSpec.palmDir[1], armSpec.palmDir[2]);
+  return buildBasisQuaternion(f, p, outQuat);
+}
+
+function resolveHandshape(hs) {
+  if (!hs) return HANDSHAPES.relaxed;
+  return typeof hs === 'string' ? HANDSHAPES[hs] || HANDSHAPES.relaxed : hs;
+}
+
+function cloneHandshape(hs) {
+  const src = resolveHandshape(hs);
+  return {
+    thumb: [...src.thumb],
+    index: [...src.index],
+    middle: [...src.middle],
+    ring: [...src.ring],
+    pinky: [...src.pinky]
+  };
+}
+
+function createArmState(src) {
+  return {
+    pos: [...src.pos],
+    elbow: [...src.elbow],
+    handQuat: armSpecToHandQuat(src, new THREE.Quaternion()),
+    handshape: cloneHandshape(src.handshape)
+  };
+}
+
+function snapshotArmState(src) {
+  return {
+    pos: [...src.pos],
+    elbow: [...src.elbow],
+    handQuat: src.handQuat.clone(),
+    handshape: cloneHandshape(src.handshape)
+  };
+}
+
+const REST_RIGHT_STATE = createArmState(REST_RIGHT_ARM);
+const REST_LEFT_STATE = createArmState(REST_LEFT_ARM);
+
+let currentRightArm = snapshotArmState(REST_RIGHT_STATE);
+let currentLeftArm = snapshotArmState(REST_LEFT_STATE);
+let currentHead = { pitch: 0, yaw: 0, roll: 0 };
+const headVel = { pitch: 0, yaw: 0, roll: 0 };
+let currentSpine = { pitch: 0, yaw: 0 };
+const spineVel = { pitch: 0, yaw: 0 };
+
+const currentMorphs = Object.fromEntries(ALL_MORPH_KEYS.map(k => [k, 0]));
+const morphVel = Object.fromEntries(ALL_MORPH_KEYS.map(k => [k, 0]));
+
+// Estado de puente suave (preparación) entre la postura previa y la nueva seña/letra
+let bridgeStart = null;
+let bridgeDurationMs = 280;
+let itemElapsedMs = 0;
+let itemCompleted = false;
+let lastFrameTime = 0;
+let lastLetterCode = '';
+let doubleLetterOffset = 0;
+
+// Entrada del modelo 3D al montar el módulo
+let entranceElapsedMs = 0;
+let entranceActive = false;
+
+// Parpadeo natural
+let nextBlinkAt = 2.4;
+let blinkPhase = 0;
+let idleClock = 0;
+
+function setCameraPreset(presetKey) {
+  const preset = CAMERA_PRESETS[presetKey];
+  if (!preset) return;
+  activeCameraPreset.value = presetKey;
+  targetCamera.azimuth = preset.azimuth;
+  targetCamera.polar = preset.polar;
+  targetCamera.distance = preset.distance;
+  targetCamera.targetX = preset.targetX;
+  targetCamera.targetY = preset.targetY;
+}
+
+// Interpolación Catmull-Rom 1D para trayectorias orgánicas en curvas (Por favor, Adiós, Hola)
+function catmullRom1D(p0, p1, p2, p3, t) {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * t +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+  );
+}
+
+function blendHandshape(hsA, hsB, alpha) {
+  const a = resolveHandshape(hsA);
+  const b = resolveHandshape(hsB);
+  const out = {};
+  for (const key of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
+    out[key] = [
+      lerp(a[key][0], b[key][0], alpha),
+      lerp(a[key][1], b[key][1], alpha),
+      lerp(a[key][2], b[key][2], alpha),
+      lerp(a[key][3], b[key][3], alpha)
+    ];
+  }
+  return out;
+}
+
+function interpolateArmState(armA, armB, alpha, arcLiftZ = 0) {
+  const u = smootherstep(alpha);
+  const q = armA.handQuat.clone().slerp(armB.handQuat, u);
+  const arc = arcLiftZ * Math.sin(u * Math.PI);
+  return {
+    pos: [
+      lerp(armA.pos[0], armB.pos[0], u),
+      lerp(armA.pos[1], armB.pos[1], u),
+      lerp(armA.pos[2], armB.pos[2], u) + arc
+    ],
+    elbow: [
+      lerp(armA.elbow[0], armB.elbow[0], u),
+      lerp(armA.elbow[1], armB.elbow[1], u),
+      lerp(armA.elbow[2], armB.elbow[2], u)
+    ],
+    handQuat: q,
+    handshape: blendHandshape(armA.handshape, armB.handshape, u)
+  };
+}
+
+function smoothFollowArmState(cur, tgt, dt, posRate, rotRate, fingerRate) {
+  const pF = 1 - Math.exp(-posRate * dt);
+  const rF = 1 - Math.exp(-rotRate * dt);
+  const fF = 1 - Math.exp(-fingerRate * dt);
+
+  for (let i = 0; i < 3; i++) {
+    cur.pos[i] = lerp(cur.pos[i], tgt.pos[i], pF);
+    cur.elbow[i] = lerp(cur.elbow[i], tgt.elbow[i], pF);
+  }
+  cur.handQuat.slerp(tgt.handQuat, rF);
+  for (const key of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
+    for (let i = 0; i < 4; i++) {
+      cur.handshape[key][i] = lerp(cur.handshape[key][i], tgt.handshape[key][i], fF);
+    }
+  }
+}
+
+function sampleSignKeyframes(sign, progress) {
+  const kfs = sign.keyframes;
+  if (!kfs || !kfs.length) {
+    return {
+      right: snapshotArmState(REST_RIGHT_STATE),
+      left: snapshotArmState(REST_LEFT_STATE),
+      head: { pitch: 0, yaw: 0, roll: 0 },
+      spine: { pitch: 0, yaw: 0 },
+      visemeWeights: {}
+    };
+  }
+  const t = clamp(progress, 0, 1);
+  let idx = 0;
+  while (idx < kfs.length - 2 && t > kfs[idx + 1].t) {
+    idx++;
+  }
+  const iPrev = Math.max(0, idx - 1);
+  const i0 = idx;
+  const i1 = Math.min(kfs.length - 1, idx + 1);
+  const iNext = Math.min(kfs.length - 1, idx + 2);
+
+  const kPrev = kfs[iPrev];
+  const k0 = kfs[i0];
+  const k1 = kfs[i1];
+  const kNext = kfs[iNext];
+
+  const span = Math.max(0.0001, k1.t - k0.t);
+  const rawAlpha = clamp((t - k0.t) / span, 0, 1);
+  const smoothAlpha = smootherstep(rawAlpha);
+
+  const sampleArm = (sideKey, fallbackSpec) => {
+    const aPrev = kPrev[sideKey] || fallbackSpec;
+    const a0 = k0[sideKey] || fallbackSpec;
+    const a1 = k1[sideKey] || fallbackSpec;
+    const aNext = kNext[sideKey] || fallbackSpec;
+
+    const useSpline = kfs.length >= 3;
+    const pos = useSpline
+      ? [
+          catmullRom1D(aPrev.pos[0], a0.pos[0], a1.pos[0], aNext.pos[0], rawAlpha),
+          catmullRom1D(aPrev.pos[1], a0.pos[1], a1.pos[1], aNext.pos[1], rawAlpha),
+          catmullRom1D(aPrev.pos[2], a0.pos[2], a1.pos[2], aNext.pos[2], rawAlpha)
+        ]
+      : [
+          lerp(a0.pos[0], a1.pos[0], smoothAlpha),
+          lerp(a0.pos[1], a1.pos[1], smoothAlpha),
+          lerp(a0.pos[2], a1.pos[2], smoothAlpha)
+        ];
+
+    const elbow = [
+      lerp(a0.elbow[0], a1.elbow[0], smoothAlpha),
+      lerp(a0.elbow[1], a1.elbow[1], smoothAlpha),
+      lerp(a0.elbow[2], a1.elbow[2], smoothAlpha)
+    ];
+
+    armSpecToHandQuat(a0, _qTmpA);
+    armSpecToHandQuat(a1, _qTmpB);
+    const handQuat = _qTmpA.clone().slerp(_qTmpB, smoothAlpha);
+
+    return {
+      pos,
+      elbow,
+      handQuat,
+      handshape: blendHandshape(a0.handshape, a1.handshape, smoothAlpha)
+    };
+  };
+
+  const right = sampleArm('right', REST_RIGHT_ARM);
+  const left = sign.twoHands ? sampleArm('left', REST_LEFT_ARM) : snapshotArmState(REST_LEFT_STATE);
+
+  const h0 = k0.head || { pitch: 0, yaw: 0, roll: 0 };
+  const h1 = k1.head || { pitch: 0, yaw: 0, roll: 0 };
+  const s0 = k0.spine || { pitch: 0, yaw: 0 };
+  const s1 = k1.spine || { pitch: 0, yaw: 0 };
+
+  // Mezcla continua de visemas para que los labios se muevan con suavidad orgánica
+  const visemeWeights = {};
+  const v0 = k0.viseme && k0.viseme !== 'viseme_sil' ? k0.viseme : null;
+  const v1 = k1.viseme && k1.viseme !== 'viseme_sil' ? k1.viseme : null;
+  const envelope = Math.sin(clamp(t, 0, 1) * Math.PI);
+  if (v0) visemeWeights[v0] = (visemeWeights[v0] || 0) + (1 - smoothAlpha) * 0.32 * (0.4 + 0.6 * envelope);
+  if (v1) visemeWeights[v1] = (visemeWeights[v1] || 0) + smoothAlpha * 0.32 * (0.4 + 0.6 * envelope);
+
+  return {
+    right,
+    left,
+    head: {
+      pitch: lerp(h0.pitch, h1.pitch, smoothAlpha),
+      yaw: lerp(h0.yaw, h1.yaw, smoothAlpha),
+      roll: lerp(h0.roll, h1.roll, smoothAlpha)
+    },
+    spine: {
+      pitch: lerp(s0.pitch, s1.pitch, smoothAlpha),
+      yaw: lerp(s0.yaw, s1.yaw, smoothAlpha)
+    },
+    visemeWeights
+  };
+}
+
+function sampleItemPoseAt(item, progress) {
+  if (!item) {
+    return {
+      right: snapshotArmState(REST_RIGHT_STATE),
+      left: snapshotArmState(REST_LEFT_STATE),
+      head: { pitch: 0, yaw: 0, roll: 0 },
+      spine: { pitch: 0, yaw: 0 },
+      visemeWeights: {}
+    };
+  }
+  if (item.type === 'sign' && LSM_SIGNS[item.signId]) {
+    return sampleSignKeyframes(LSM_SIGNS[item.signId], progress);
+  }
+  if (item.type === 'letter' && item.letterData) {
+    const arm = letterPoseToArmTarget(item.letterData, progress, doubleLetterOffset);
+    const armState = createArmState({
+      ...arm,
+      handshape: letterPoseToAvatarHandshape(item.letterData)
+    });
+    const isQuestion = item.expression === 'question';
+    return {
+      right: armState,
+      left: snapshotArmState(REST_LEFT_STATE),
+      head: {
+        pitch: isQuestion ? 4 : 1.5,
+        yaw: -3,
+        roll: isQuestion ? 4 : 0
+      },
+      spine: { pitch: 1, yaw: 0 },
+      visemeWeights: {}
+    };
+  }
+  return {
+    right: snapshotArmState(REST_RIGHT_STATE),
+    left: snapshotArmState(REST_LEFT_STATE),
+    head: { pitch: 0, yaw: 0, roll: 0 },
+    spine: { pitch: 0, yaw: 0 },
+    visemeWeights: {}
+  };
+}
+
 /**
- * Cinemática inversa analítica de 2 huesos (brazo + antebrazo) en espacio mundo
- * con pronación natural del antebrazo y orientación exacta de la palma.
+ * Cinemática inversa analítica de 2 huesos (brazo + antebrazo) usando cuaternión
+ * suavizado en la muñeca para evitar giros bruscos al voltear la palma.
  */
-function solveTwoBoneArmIK(side, armPose) {
+function solveTwoBoneArmIK(side, armState) {
   const shoulderBone = bonesByName[`${side}Shoulder`];
   const armBone = bonesByName[`${side}Arm`];
   const foreArmBone = bonesByName[`${side}ForeArm`];
   const handBone = bonesByName[`${side}Hand`];
   if (!armBone || !foreArmBone || !handBone) return;
 
-  // Elevación sutil y natural de clavícula cuando la mano sube por encima del pecho
   if (shoulderBone && restLocalQuats[`${side}Shoulder`]) {
-    const liftFactor = clamp((armPose.pos[1] - 1.38) / 0.28, 0, 1);
+    const liftFactor = clamp((armState.pos[1] - 1.38) / 0.28, 0, 1);
     const liftAngle = degToRad(liftFactor * 11) * (side === 'Right' ? -1 : 1);
     _euler.set(0, 0, liftAngle, 'XYZ');
     _qLocal.setFromEuler(_euler);
@@ -368,8 +618,8 @@ function solveTwoBoneArmIK(side, armPose) {
 
   armBone.parent.updateMatrixWorld(true);
   armBone.getWorldPosition(_vS);
-  _vT.set(armPose.pos[0], armPose.pos[1], armPose.pos[2]);
-  _vP.set(armPose.elbow[0], armPose.elbow[1], armPose.elbow[2]);
+  _vT.set(armState.pos[0], armState.pos[1], armState.pos[2]);
+  _vP.set(armState.elbow[0], armState.elbow[1], armState.elbow[2]);
 
   const { L1, L2 } = armLengths[side];
   _vDir.subVectors(_vT, _vS);
@@ -383,7 +633,6 @@ function solveTwoBoneArmIK(side, armPose) {
     _vDir.normalize();
   }
 
-  // Plano de flexión definido por el vector guía del codo (pole vector)
   _vBend.subVectors(_vP, _vS);
   _vBend.addScaledVector(_vDir, -_vBend.dot(_vDir));
   if (_vBend.lengthSq() < 1e-6) {
@@ -392,7 +641,6 @@ function solveTwoBoneArmIK(side, armPose) {
   }
   _vBend.normalize();
 
-  // Ley de cosenos para ubicar el codo anatómico
   const cosA = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
 
@@ -404,7 +652,6 @@ function solveTwoBoneArmIK(side, armPose) {
   _vU1.subVectors(_vElbow, _vS).normalize();
   _vU2.subVectors(_vT, _vElbow).normalize();
 
-  // Eje +Z natural hacia adentro de la articulación (verificado en glTF Ready Player Me)
   if (side === 'Right') {
     _vHinge.crossVectors(_vU2, _vU1);
   } else {
@@ -416,30 +663,28 @@ function solveTwoBoneArmIK(side, armPose) {
     _vHinge.normalize();
   }
 
-  // 1. Orientar brazo superior (Arm)
+  // 1. Brazo superior
   buildBasisQuaternion(_vU1, _vHinge, _qTargetWorld);
   armBone.parent.getWorldQuaternion(_qParentWorld);
   armBone.quaternion.copy(_qParentWorld.invert()).multiply(_qTargetWorld);
   armBone.updateMatrixWorld(true);
 
-  // 2. Orientar antebrazo (ForeArm) con pronación suave hacia la palma objetivo
-  _vPalm.set(armPose.palmDir[0], armPose.palmDir[1], armPose.palmDir[2]).normalize();
-  _vFallback.copy(_vHinge).multiplyScalar(0.58).addScaledVector(_vPalm, 0.42);
+  // 2. Antebrazo con pronación suave derivada del cuaternión real de la mano
+  _vPalm.set(0, 0, 1).applyQuaternion(armState.handQuat).normalize();
+  _vFallback.copy(_vHinge).multiplyScalar(0.56).addScaledVector(_vPalm, 0.44);
   if (_vFallback.lengthSq() < 0.01) _vFallback.copy(_vHinge);
   buildBasisQuaternion(_vU2, _vFallback, _qTargetWorld);
   armBone.getWorldQuaternion(_qParentWorld);
   foreArmBone.quaternion.copy(_qParentWorld.invert()).multiply(_qTargetWorld);
   foreArmBone.updateMatrixWorld(true);
 
-  // 3. Orientar mano (Hand) exactamente a fingerDir (+Y) y palmDir (+Z)
-  _vFinger.set(armPose.fingerDir[0], armPose.fingerDir[1], armPose.fingerDir[2]).normalize();
-  buildBasisQuaternion(_vFinger, _vPalm, _qTargetWorld);
+  // 3. Mano orientada directamente con su cuaternión suavizado por SLERP
   foreArmBone.getWorldQuaternion(_qParentWorld);
-  handBone.quaternion.copy(_qParentWorld.invert()).multiply(_qTargetWorld);
+  handBone.quaternion.copy(_qParentWorld.invert()).multiply(armState.handQuat);
   handBone.updateMatrixWorld(true);
 
-  // 4. Articular los 5 dedos de esa mano
-  applyHandshapeToBones(side, armPose.handshape);
+  // 4. Dedos articulados
+  applyHandshapeToBones(side, armState.handshape);
 }
 
 function applyHandshapeToBones(side, hs) {
@@ -454,13 +699,11 @@ function applyHandshapeToBones(side, hs) {
     bone.quaternion.copy(rest).multiply(_qLocal);
   };
 
-  // Pulgar: [flex1, abductZ1, flex2, flex3]
   const th = hs.thumb || [10, -10, 10, 8];
   setLocalDelta(`${side}HandThumb1`, th[0], 0, th[1] * spreadSign);
   setLocalDelta(`${side}HandThumb2`, th[2], 0, 0);
   setLocalDelta(`${side}HandThumb3`, th[3], 0, 0);
 
-  // Índice, Medio, Anular, Meñique: [curl1, curl2, curl3, spread]
   const fingerMap = [
     ['Index', hs.index],
     ['Middle', hs.middle],
@@ -485,35 +728,42 @@ function applyTorsoAndHead(headTarget, spineTarget, breathWave) {
     bone.quaternion.copy(rest).multiply(_qLocal);
   };
 
-  setDelta('Spine1', spineTarget.pitch * 0.4 + breathWave * 1.1, spineTarget.yaw * 0.4, 0);
-  setDelta('Spine2', spineTarget.pitch * 0.6 - breathWave * 0.8, spineTarget.yaw * 0.6, 0);
-  setDelta('Neck', headTarget.pitch * 0.35, headTarget.yaw * 0.35, headTarget.roll * 0.35);
-  setDelta('Head', headTarget.pitch * 0.65, headTarget.yaw * 0.65, headTarget.roll * 0.65);
+  setDelta('Spine1', spineTarget.pitch * 0.4 + breathWave * 1.0, spineTarget.yaw * 0.4, 0);
+  setDelta('Spine2', spineTarget.pitch * 0.6 - breathWave * 0.7, spineTarget.yaw * 0.6, 0);
+  setDelta('Neck', headTarget.pitch * 0.36, headTarget.yaw * 0.36, headTarget.roll * 0.36);
+  setDelta('Head', headTarget.pitch * 0.64, headTarget.yaw * 0.64, headTarget.roll * 0.64);
 }
 
-function applyFacialExpression(expressionKey, visemeKey, dt, isActive) {
+function applyFacialExpression(expressionKey, visemeWeights, gazeDownWeight, dt) {
   const preset = EXPRESSION_PRESETS[expressionKey] || EXPRESSION_PRESETS.neutral;
 
-  // Parpadeo natural cada 3.2 - 5.4 s
+  // Parpadeo orgánico cada 3.0 - 5.2 s
   idleClock += dt;
   if (idleClock >= nextBlinkAt) {
-    blinkPhase += dt * 7.5;
+    blinkPhase += dt * 8.2;
     if (blinkPhase >= Math.PI) {
       blinkPhase = 0;
-      nextBlinkAt = idleClock + 3.2 + Math.random() * 2.2;
+      nextBlinkAt = idleClock + 3.0 + Math.random() * 2.2;
     }
   }
   const blinkVal = blinkPhase > 0 ? Math.sin(blinkPhase) : 0;
 
-  const morphFactor = Math.min(1, dt * 8.5);
-  for (const key of ALL_EXPRESSION_KEYS) {
+  for (const key of ALL_MORPH_KEYS) {
     let targetVal = preset[key] || 0;
+    let smoothTime = 0.24; // transición facial suave y expresiva
+
     if (key === 'eyeBlinkLeft' || key === 'eyeBlinkRight') {
       targetVal = blinkVal;
+      smoothTime = 0.045;
+    } else if (key === 'eyeLookDownLeft' || key === 'eyeLookDownRight') {
+      targetVal = gazeDownWeight;
+      smoothTime = 0.28;
     } else if (key.startsWith('viseme_')) {
-      targetVal = isActive && key === visemeKey && key !== 'viseme_sil' ? 0.34 : 0;
+      targetVal = visemeWeights?.[key] || 0;
+      smoothTime = 0.11;
     }
-    currentMorphs[key] = lerp(currentMorphs[key], targetVal, morphFactor);
+
+    currentMorphs[key] = smoothDamp(currentMorphs[key], targetVal, morphVel, key, smoothTime, dt);
   }
 
   for (const mesh of morphMeshes) {
@@ -523,24 +773,25 @@ function applyFacialExpression(expressionKey, visemeKey, dt, isActive) {
     for (const [key, val] of Object.entries(currentMorphs)) {
       const idx = dict[key];
       if (idx !== undefined) {
-        infl[idx] = val;
+        infl[idx] = clamp(val, 0, 1);
       }
     }
   }
 }
 
 function addStudioBackdrop() {
-  const ringGeo = new THREE.RingGeometry(0.46, 0.485, 64);
+  const ringGeo = new THREE.RingGeometry(0.46, 0.488, 64);
   const ringMat = new THREE.MeshBasicMaterial({
     color: 0x9bc7a8,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.24,
     side: THREE.DoubleSide
   });
-  const ring = new THREE.Mesh(ringGeo, ringMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.01;
-  scene.add(ring);
+  studioRingMesh = new THREE.Mesh(ringGeo, ringMat);
+  studioRingMesh.rotation.x = -Math.PI / 2;
+  studioRingMesh.position.y = 0.01;
+  studioRingMesh.scale.setScalar(0.6);
+  scene.add(studioRingMesh);
 }
 
 function initThreeScene() {
@@ -568,11 +819,10 @@ function initThreeScene() {
   scene.environment = envRenderTarget.texture;
   pmrem.dispose();
 
-  // Iluminación suave de estudio tipo retrato para destacar manos y expresiones faciales
-  const hemiLight = new THREE.HemisphereLight(0xfff7f0, 0x163128, 0.72);
+  const hemiLight = new THREE.HemisphereLight(0xfff7f0, 0x163128, 0.74);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.95);
+  const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.98);
   keyLight.position.set(1.8, 2.8, 2.8);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 1024;
@@ -586,11 +836,11 @@ function initThreeScene() {
   keyLight.shadow.bias = -0.0004;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xbbe3cc, 0.65);
+  const fillLight = new THREE.DirectionalLight(0xbbe3cc, 0.66);
   fillLight.position.set(-2.4, 1.8, 1.6);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xd9f7df, 1.15);
+  const rimLight = new THREE.DirectionalLight(0xd9f7df, 1.18);
   rimLight.position.set(-1.1, 2.4, -2.6);
   scene.add(rimLight);
 
@@ -621,10 +871,13 @@ function initThreeScene() {
         }
       });
 
+      // Posición inicial sutil para la animación de entrada al módulo
+      avatarRoot.position.y = -0.14;
+      avatarRoot.rotation.y = -0.26;
+
       scene.add(avatarRoot);
       avatarRoot.updateMatrixWorld(true);
 
-      // Medir longitudes exactas de ambos brazos en el modelo cargado
       const pA = new THREE.Vector3();
       const pB = new THREE.Vector3();
       for (const side of ['Right', 'Left']) {
@@ -641,11 +894,18 @@ function initThreeScene() {
         }
       }
 
-      // Aplicar postura inicial de reposo de inmediato (sin T-pose)
       solveTwoBoneArmIK('Right', currentRightArm);
       solveTwoBoneArmIK('Left', currentLeftArm);
 
       modelLoading.value = false;
+      modelReady.value = true;
+
+      // Iniciar animación de entrada y saludo cordial si aún no hay reproducción activa
+      if (props.playbackStatus === 'idle') {
+        entranceElapsedMs = 0;
+        entranceActive = true;
+        isEntering.value = true;
+      }
     },
     undefined,
     () => {
@@ -673,8 +933,9 @@ function animate(now) {
   const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
   lastFrameTime = now;
 
-  // Cámara suave
-  const camFactor = Math.min(1, dt * 7);
+  // Cámara suave con entrada cinematográfica
+  const camRate = entranceActive ? 3.2 : 6.5;
+  const camFactor = 1 - Math.exp(-camRate * dt);
   currentCamera.azimuth = lerp(currentCamera.azimuth, targetCamera.azimuth, camFactor);
   currentCamera.polar = lerp(currentCamera.polar, targetCamera.polar, camFactor);
   currentCamera.distance = lerp(currentCamera.distance, targetCamera.distance, camFactor);
@@ -690,71 +951,139 @@ function animate(now) {
   camera.lookAt(currentCamera.targetX, currentCamera.targetY, 0.04);
 
   if (avatarRoot) {
-    let targetRight = REST_RIGHT_ARM;
-    let targetLeft = REST_LEFT_ARM;
-    let targetHead = { pitch: Math.sin(now * 0.0009) * 1.4, yaw: Math.sin(now * 0.0006) * 2.2, roll: 0 };
-    let targetSpine = { pitch: 0, yaw: 0 };
-    let expressionKey = 'neutral';
-    let visemeKey = 'viseme_sil';
-    let isActiveItem = false;
+    // 1. Transformación de entrada al escenario (ascenso suave + giro natural al frente)
+    if (entranceActive) {
+      entranceElapsedMs += dt * 1000;
+      const bodyEnterProgress = easeOutCubic(entranceElapsedMs / 950);
+      avatarRoot.position.y = lerp(-0.14, 0, bodyEnterProgress);
+      avatarRoot.rotation.y = lerp(-0.26, 0, bodyEnterProgress);
+      if (studioRingMesh) {
+        studioRingMesh.scale.setScalar(lerp(0.6, 1.0, bodyEnterProgress));
+      }
+      if (entranceElapsedMs >= ENTRANCE_GREETING.durationMs) {
+        entranceActive = false;
+        isEntering.value = false;
+        avatarRoot.position.y = 0;
+        avatarRoot.rotation.y = 0;
+      }
+    } else {
+      avatarRoot.position.y = lerp(avatarRoot.position.y, 0, 1 - Math.exp(-8 * dt));
+      avatarRoot.rotation.y = lerp(avatarRoot.rotation.y, 0, 1 - Math.exp(-8 * dt));
+      if (studioRingMesh) {
+        studioRingMesh.scale.setScalar(lerp(studioRingMesh.scale.x, 1.0, 1 - Math.exp(-6 * dt)));
+      }
+    }
 
-    const item = props.currentItem;
-    if (item) {
-      isActiveItem = true;
-      const baseDuration = item.durationMs || 1200;
-      const effectiveDuration = baseDuration / Math.max(0.4, props.playbackSpeed);
+    let desiredRight = REST_RIGHT_STATE;
+    let desiredLeft = REST_LEFT_STATE;
+    let desiredHead = {
+      pitch: Math.sin(now * 0.00085) * 1.4,
+      yaw: Math.sin(now * 0.00055) * 2.1,
+      roll: Math.sin(now * 0.0007) * 0.8
+    };
+    let desiredSpine = { pitch: 0, yaw: 0 };
+    let expressionKey = props.playbackStatus === 'finished' ? 'warm' : 'neutral';
+    let visemeWeights = {};
+    let gazeDownWeight = 0;
+    let posFollowRate = 8.5;
+    let rotFollowRate = 9.5;
+    let fingerFollowRate = 11;
 
-      if (props.isPlaying) {
+    if (entranceActive) {
+      const waveT = clamp(entranceElapsedMs / ENTRANCE_GREETING.durationMs, 0, 1);
+      const sampled = sampleSignKeyframes(ENTRANCE_GREETING, waveT);
+      desiredRight = sampled.right;
+      desiredLeft = sampled.left;
+      desiredHead = sampled.head;
+      desiredSpine = sampled.spine;
+      visemeWeights = sampled.visemeWeights;
+      expressionKey = waveT < 0.82 ? 'welcome' : 'warm';
+      posFollowRate = 10;
+      rotFollowRate = 11;
+      fingerFollowRate = 12;
+    } else if (
+      (props.playbackStatus === 'playing' || props.playbackStatus === 'paused') &&
+      props.currentItem
+    ) {
+      const item = props.currentItem;
+      const speed = Math.max(0.4, props.playbackSpeed);
+      const effectiveBridgeMs = bridgeDurationMs / speed;
+      const effectiveSignMs = (item.durationMs || 1200) / speed;
+      const totalItemMs = effectiveBridgeMs + effectiveSignMs;
+
+      if (props.playbackStatus === 'playing') {
         itemElapsedMs += dt * 1000;
-      } else {
-        // En pausa o vista previa individual, mantiene el punto central expresivo
-        itemElapsedMs = Math.min(effectiveDuration * 0.58, itemElapsedMs + dt * 1000);
       }
 
-      const progress = clamp(itemElapsedMs / effectiveDuration, 0, 1);
-      emit('progress', progress);
+      const overallItemProgress = clamp(itemElapsedMs / totalItemMs, 0, 1);
+      emit('progress', overallItemProgress);
 
       expressionKey = item.expression || 'neutral';
 
-      if (item.type === 'sign' && LSM_SIGNS[item.signId]) {
-        const sampled = sampleSignKeyframes(LSM_SIGNS[item.signId], progress);
-        targetRight = sampled.right;
-        targetLeft = sampled.left;
-        targetHead = sampled.head;
-        targetSpine = sampled.spine;
-        visemeKey = sampled.viseme;
-      } else if (item.type === 'letter' && item.letterData) {
-        const motionPhase = props.isPlaying ? progress : (now * 0.0009) % 1;
-        const arm = letterPoseToArmTarget(item.letterData, motionPhase, doubleLetterOffset);
-        targetRight = {
-          ...arm,
-          handshape: letterPoseToAvatarHandshape(item.letterData)
+      if (itemElapsedMs < effectiveBridgeMs && bridgeStart) {
+        // Fase A: puente suave desde la postura actual hasta el inicio (t=0) de la nueva seña
+        const bridgeU = clamp(itemElapsedMs / Math.max(1, effectiveBridgeMs), 0, 1);
+        const startPose = sampleItemPoseAt(item, 0);
+        const rightTravel = Math.hypot(
+          startPose.right.pos[0] - bridgeStart.right.pos[0],
+          startPose.right.pos[1] - bridgeStart.right.pos[1],
+          startPose.right.pos[2] - bridgeStart.right.pos[2]
+        );
+        const leftTravel = Math.hypot(
+          startPose.left.pos[0] - bridgeStart.left.pos[0],
+          startPose.left.pos[1] - bridgeStart.left.pos[1],
+          startPose.left.pos[2] - bridgeStart.left.pos[2]
+        );
+        desiredRight = interpolateArmState(bridgeStart.right, startPose.right, bridgeU, Math.min(0.045, rightTravel * 0.14));
+        desiredLeft = interpolateArmState(bridgeStart.left, startPose.left, bridgeU, Math.min(0.045, leftTravel * 0.14));
+        const headU = smootherstep(bridgeU);
+        desiredHead = {
+          pitch: lerp(bridgeStart.head.pitch, startPose.head.pitch, headU),
+          yaw: lerp(bridgeStart.head.yaw, startPose.head.yaw, headU),
+          roll: lerp(bridgeStart.head.roll, startPose.head.roll, headU)
         };
-        targetLeft = REST_LEFT_ARM;
-        targetHead = {
-          pitch: expressionKey === 'question' ? 4 : 1,
-          yaw: -3,
-          roll: expressionKey === 'question' ? 4 : 0
+        desiredSpine = {
+          pitch: lerp(bridgeStart.spine.pitch, startPose.spine.pitch, headU),
+          yaw: lerp(bridgeStart.spine.yaw, startPose.spine.yaw, headU)
         };
-        targetSpine = { pitch: 1, yaw: 0 };
+        posFollowRate = 18;
+        rotFollowRate = 18;
+        fingerFollowRate = 18;
+      } else {
+        // Fase B: ejecución completa de la seña o letra desde t=0 hasta t=1
+        const signProgress = clamp((itemElapsedMs - effectiveBridgeMs) / Math.max(1, effectiveSignMs), 0, 1);
+        const sampled = sampleItemPoseAt(item, signProgress);
+        desiredRight = sampled.right;
+        desiredLeft = sampled.left;
+        desiredHead = sampled.head;
+        desiredSpine = sampled.spine;
+        visemeWeights = sampled.visemeWeights;
+        posFollowRate = 14;
+        rotFollowRate = 15;
+        fingerFollowRate = 15;
       }
 
-      if (props.isPlaying && !itemCompleted && itemElapsedMs >= effectiveDuration) {
+      // Micro-mirada natural hacia las manos cuando la seña ocurre a altura media/baja
+      if (desiredRight.pos[1] < 1.38 && item.type === 'sign') {
+        gazeDownWeight = 0.22;
+      }
+
+      if (props.playbackStatus === 'playing' && !itemCompleted && itemElapsedMs >= totalItemMs) {
         itemCompleted = true;
         emit('item-finished');
       }
     }
 
-    // Suavizado continuo (evita saltos al pasar de una seña a otra o al deletreo 3D)
-    const poseFactor = Math.min(1, dt * (props.isPlaying ? 10.5 : 8.5));
-    lerpArmPose(currentRightArm, { ...targetRight, handshape: resolveHandshape(targetRight.handshape) }, poseFactor);
-    lerpArmPose(currentLeftArm, { ...targetLeft, handshape: resolveHandshape(targetLeft.handshape) }, poseFactor);
+    // Seguimiento continuo de extremidades con SLERP en muñecas
+    smoothFollowArmState(currentRightArm, desiredRight, dt, posFollowRate, rotFollowRate, fingerFollowRate);
+    smoothFollowArmState(currentLeftArm, desiredLeft, dt, posFollowRate, rotFollowRate, fingerFollowRate);
 
-    currentHead.pitch = lerp(currentHead.pitch, targetHead.pitch, poseFactor);
-    currentHead.yaw = lerp(currentHead.yaw, targetHead.yaw, poseFactor);
-    currentHead.roll = lerp(currentHead.roll, targetHead.roll, poseFactor);
-    currentSpine.pitch = lerp(currentSpine.pitch, targetSpine.pitch, poseFactor);
-    currentSpine.yaw = lerp(currentSpine.yaw, targetSpine.yaw, poseFactor);
+    // Seguimiento orgánico con resorte amortiguado para cabeza y torso
+    currentHead.pitch = smoothDamp(currentHead.pitch, desiredHead.pitch, headVel, 'pitch', 0.17, dt);
+    currentHead.yaw = smoothDamp(currentHead.yaw, desiredHead.yaw, headVel, 'yaw', 0.17, dt);
+    currentHead.roll = smoothDamp(currentHead.roll, desiredHead.roll, headVel, 'roll', 0.19, dt);
+    currentSpine.pitch = smoothDamp(currentSpine.pitch, desiredSpine.pitch, spineVel, 'pitch', 0.24, dt);
+    currentSpine.yaw = smoothDamp(currentSpine.yaw, desiredSpine.yaw, spineVel, 'yaw', 0.24, dt);
 
     const breathWave = Math.sin(now * 0.0021);
     applyTorsoAndHead(currentHead, currentSpine, breathWave);
@@ -762,10 +1091,21 @@ function animate(now) {
 
     solveTwoBoneArmIK('Right', currentRightArm);
     solveTwoBoneArmIK('Left', currentLeftArm);
-    applyFacialExpression(expressionKey, visemeKey, dt, isActiveItem && props.isPlaying);
+    applyFacialExpression(expressionKey, visemeWeights, gazeDownWeight, dt);
   }
 
   renderer.render(scene, camera);
+}
+
+function captureBridgeSnapshot(item) {
+  bridgeStart = {
+    right: snapshotArmState(currentRightArm),
+    left: snapshotArmState(currentLeftArm),
+    head: { ...currentHead },
+    spine: { ...currentSpine }
+  };
+  // Puentes ligeramente más ágiles entre letras consecutivas del deletreo
+  bridgeDurationMs = item?.type === 'letter' ? 210 : 300;
 }
 
 function onPointerDown(e) {
@@ -789,11 +1129,23 @@ function onPointerUp(e) {
   e.currentTarget.releasePointerCapture?.(e.pointerId);
 }
 
+// Al iniciar un paso nuevo (o reiniciar desde cero), capturamos puente suave y arrancamos en 0 ms
 watch(
   [() => props.currentItem, () => props.itemStepKey],
   ([item]) => {
     itemElapsedMs = 0;
     itemCompleted = false;
+
+    if (item && props.playbackStatus === 'playing') {
+      // Si el usuario inicia reproducción durante la bienvenida, enlazamos sin corte
+      if (entranceActive) {
+        entranceActive = false;
+        isEntering.value = false;
+      }
+      captureBridgeSnapshot(item);
+    } else {
+      bridgeStart = null;
+    }
 
     if (item?.type === 'letter') {
       if (item.letter === lastLetterCode) {
@@ -805,6 +1157,26 @@ watch(
     } else {
       lastLetterCode = '';
       doubleLetterOffset = 0;
+    }
+  }
+);
+
+watch(
+  () => props.playbackStatus,
+  (nextStatus, prevStatus) => {
+    if (nextStatus === 'playing') {
+      if (entranceActive) {
+        entranceActive = false;
+        isEntering.value = false;
+      }
+      // Si arranca desde idle o finished, asegurar puente limpio y reloj en 0
+      if (prevStatus === 'idle' || prevStatus === 'finished') {
+        itemElapsedMs = 0;
+        itemCompleted = false;
+        if (props.currentItem) {
+          captureBridgeSnapshot(props.currentItem);
+        }
+      }
     }
   }
 );
@@ -825,7 +1197,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="avatar-3d-stage">
+  <div class="avatar-3d-stage" :class="{ 'avatar-ready': modelReady, 'avatar-entering': isEntering }">
     <div
       ref="containerRef"
       class="avatar-3d-canvas-host"
@@ -844,7 +1216,7 @@ onBeforeUnmount(() => {
 
     <div class="avatar-3d-top-hud">
       <span class="avatar-mode-pill">
-        <span class="status-dot" :class="{ muted: !isPlaying }"></span>
+        <span class="status-dot" :class="{ muted: playbackStatus !== 'playing' && !isEntering }"></span>
         {{ activeBadge.mode }}
       </span>
       <div class="avatar-cam-presets" role="group" aria-label="Ángulo de cámara 3D">

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import AvatarLsmViewer from '@/components/AvatarLsmViewer.vue';
 import {
   LSM_SIGN_LIST,
@@ -9,13 +9,15 @@ import {
 import { toast } from '@/data/store.js';
 
 const inputText = ref('Hola, ¿cómo estás?');
+const lastBuiltText = ref('');
 const queueItems = ref([]);
 const summaryTokens = ref([]);
 const detectedQuestion = ref(false);
 const detectedNegation = ref(false);
 
 const activeIndex = ref(0);
-const isPlaying = ref(false);
+// 'idle' | 'playing' | 'paused' | 'finished'
+const playbackStatus = ref('idle');
 const loopPlayback = ref(false);
 const playbackSpeed = ref(1);
 const itemStepKey = ref(0);
@@ -38,8 +40,15 @@ const currentItem = computed(() => {
 
 const overallProgressPercent = computed(() => {
   const total = queueItems.value.length;
-  if (!total) return 0;
+  if (!total || playbackStatus.value === 'idle') return 0;
+  if (playbackStatus.value === 'finished') return 100;
   return Math.min(100, Math.round(((activeIndex.value + itemProgress.value) / total) * 100));
+});
+
+const playButtonLabel = computed(() => {
+  if (playbackStatus.value === 'playing') return 'Pausar';
+  if (playbackStatus.value === 'paused') return 'Reanudar';
+  return 'Reproducir señas';
 });
 
 const signMatchCount = computed(() => {
@@ -50,20 +59,32 @@ const spellFallbackCount = computed(() => {
   return summaryTokens.value.filter(t => t.type === 'spell').length;
 });
 
-function buildAndPlay(autoPlay = true) {
-  const result = translateSpanishToLsmQueue(inputText.value);
+function syncQueueOnly() {
+  const clean = inputText.value.trim();
+  const result = translateSpanishToLsmQueue(clean);
+  lastBuiltText.value = clean;
   queueItems.value = result.items;
   summaryTokens.value = result.summaryTokens;
   detectedQuestion.value = result.isQuestion;
   detectedNegation.value = result.hasNegation;
   activeIndex.value = 0;
   itemProgress.value = 0;
+}
+
+function startFromZero() {
+  syncQueueOnly();
+  if (!queueItems.value.length) {
+    playbackStatus.value = 'idle';
+    return;
+  }
+  activeIndex.value = 0;
+  itemProgress.value = 0;
+  playbackStatus.value = 'playing';
   itemStepKey.value++;
-  isPlaying.value = autoPlay && result.items.length > 0;
 }
 
 function onItemFinished() {
-  if (!isPlaying.value || !queueItems.value.length) return;
+  if (playbackStatus.value !== 'playing' || !queueItems.value.length) return;
   if (activeIndex.value < queueItems.value.length - 1) {
     activeIndex.value++;
     itemProgress.value = 0;
@@ -73,68 +94,65 @@ function onItemFinished() {
     itemProgress.value = 0;
     itemStepKey.value++;
   } else {
-    isPlaying.value = false;
+    playbackStatus.value = 'finished';
     itemProgress.value = 1;
   }
 }
 
 function togglePlay() {
-  if (!queueItems.value.length) {
-    buildAndPlay(true);
+  const clean = inputText.value.trim();
+  if (!clean) return;
+
+  if (playbackStatus.value === 'playing') {
+    playbackStatus.value = 'paused';
     return;
   }
-  if (isPlaying.value) {
-    isPlaying.value = false;
-  } else {
-    if (activeIndex.value >= queueItems.value.length - 1 && itemProgress.value >= 0.95) {
-      activeIndex.value = 0;
-      itemProgress.value = 0;
-      itemStepKey.value++;
-    }
-    isPlaying.value = true;
+
+  // Si está pausado y el texto no cambió, reanuda exactamente donde se quedó
+  if (playbackStatus.value === 'paused' && clean === lastBuiltText.value && queueItems.value.length) {
+    playbackStatus.value = 'playing';
+    return;
   }
+
+  // En cualquier otro caso (inicio, terminada o texto modificado), arranca SIEMPRE desde cero
+  startFromZero();
 }
 
 function replaySequence() {
-  if (!queueItems.value.length) {
-    buildAndPlay(true);
-    return;
-  }
-  activeIndex.value = 0;
-  itemProgress.value = 0;
-  itemStepKey.value++;
-  isPlaying.value = true;
+  startFromZero();
 }
 
 function jumpToItem(idx) {
+  if (!queueItems.value.length) return;
   activeIndex.value = idx;
   itemProgress.value = 0;
+  playbackStatus.value = 'playing';
   itemStepKey.value++;
-  isPlaying.value = true;
 }
 
 function useQuickPhrase(phrase) {
   stopDictation();
   inputText.value = phrase;
-  buildAndPlay(true);
+  startFromZero();
 }
 
 function previewCatalogSign(sign) {
   stopDictation();
   inputText.value = sign.label;
-  buildAndPlay(true);
+  startFromZero();
 }
 
 function clearInput() {
   stopDictation();
   inputText.value = '';
+  lastBuiltText.value = '';
   queueItems.value = [];
   summaryTokens.value = [];
   detectedQuestion.value = false;
   detectedNegation.value = false;
   activeIndex.value = 0;
   itemProgress.value = 0;
-  isPlaying.value = false;
+  playbackStatus.value = 'idle';
 }
 
 function stopDictation() {
@@ -205,7 +223,7 @@ function toggleDictation() {
       isListening.value = false;
       recognition = null;
       if (inputText.value.trim()) {
-        buildAndPlay(true);
+        startFromZero();
         toast('Frase dictada lista en LSM.');
       }
     };
@@ -218,8 +236,16 @@ function toggleDictation() {
   }
 }
 
-// Cargar la frase inicial lista para previsualizar
-buildAndPlay(false);
+// Al editar manualmente el texto, actualizamos la glosa y preparamos para arrancar desde cero
+watch(inputText, val => {
+  if (val.trim() !== lastBuiltText.value && playbackStatus.value !== 'playing') {
+    syncQueueOnly();
+    playbackStatus.value = 'idle';
+  }
+});
+
+// Preparar glosa inicial en espera (el avatar entra saludando y queda listo en 0 %)
+syncQueueOnly();
 
 onBeforeUnmount(() => {
   stopDictation();
@@ -246,16 +272,18 @@ onBeforeUnmount(() => {
           <h2><svg><use href="#i-person"/></svg> Intérprete humano 3D</h2>
           <span class="small-muted">
             {{
-              queueItems.length
-                ? `Paso ${activeIndex + 1} de ${queueItems.length}`
-                : 'En espera'
+              playbackStatus === 'idle'
+                ? 'Listo desde el inicio'
+                : queueItems.length
+                  ? `Paso ${activeIndex + 1} de ${queueItems.length}`
+                  : 'En espera'
             }}
           </span>
         </div>
 
         <AvatarLsmViewer
           :current-item="currentItem"
-          :is-playing="isPlaying"
+          :playback-status="playbackStatus"
           :playback-speed="playbackSpeed"
           :item-step-key="itemStepKey"
           @item-finished="onItemFinished"
@@ -275,8 +303,8 @@ onBeforeUnmount(() => {
               type="button"
               class="queue-step-chip"
               :class="{
-                active: idx === activeIndex,
-                passed: idx < activeIndex,
+                active: playbackStatus !== 'idle' && playbackStatus !== 'finished' && idx === activeIndex,
+                passed: playbackStatus === 'finished' || (playbackStatus !== 'idle' && idx < activeIndex),
                 letter: item.type === 'letter'
               }"
               @click="jumpToItem(idx)"
@@ -299,15 +327,15 @@ onBeforeUnmount(() => {
               :disabled="!inputText.trim()"
               @click="togglePlay"
             >
-              <svg><use :href="isPlaying ? '#i-pause' : '#i-play'"/></svg>
-              {{ isPlaying ? 'Pausar' : 'Reproducir señas' }}
+              <svg><use :href="playbackStatus === 'playing' ? '#i-pause' : '#i-play'"/></svg>
+              {{ playButtonLabel }}
             </button>
             <button
               type="button"
               class="button secondary"
               :disabled="!queueItems.length"
               @click="replaySequence"
-              title="Repetir desde el inicio"
+              title="Repetir frase completa desde el inicio"
             >
               <svg><use href="#i-refresh"/></svg> Repetir
             </button>
@@ -365,7 +393,7 @@ onBeforeUnmount(() => {
             rows="3"
             placeholder="Escribe una frase o pulsa Hablar…&#10;Ej. Buenos días, necesito ayuda por favor"
             aria-label="Texto en español para traducir a señas"
-            @keydown.ctrl.enter.prevent="buildAndPlay(true)"
+            @keydown.ctrl.enter.prevent="startFromZero"
           ></textarea>
           <div class="avatar-input-actions">
             <button
@@ -392,7 +420,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="button primary"
                 :disabled="!inputText.trim()"
-                @click="buildAndPlay(true)"
+                @click="startFromZero"
               >
                 <svg><use href="#i-spark"/></svg> Animar
               </button>
@@ -460,7 +488,7 @@ onBeforeUnmount(() => {
               :key="sign.id"
               type="button"
               class="sign-chip clickable"
-              :class="{ active: currentItem?.signId === sign.id }"
+              :class="{ active: playbackStatus !== 'idle' && currentItem?.signId === sign.id }"
               :title="sign.description"
               @click="previewCatalogSign(sign)"
             >

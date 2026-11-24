@@ -1545,6 +1545,32 @@ select,#word-name{font-size:16px}
   height: 100%;
   cursor: grab;
   touch-action: none;
+  opacity: 0;
+  transform: scale(0.975);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.avatar-3d-stage.avatar-ready .avatar-3d-canvas-host {
+  opacity: 1;
+  transform: scale(1);
+}
+.avatar-3d-stage.avatar-entering::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, rgba(197, 237, 170, 0.16), transparent 62%);
+  animation: avatarEntranceGlow 1.85s ease-out forwards;
+}
+@keyframes avatarEntranceGlow {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 .avatar-3d-canvas-host:active {
   cursor: grabbing;
