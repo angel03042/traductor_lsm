@@ -574,9 +574,9 @@ function drawHands(result) {
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   if (!state.showPoints) return;
   for (const hand of result.landmarks) {
-    ctx.strokeStyle = '#c5edaa';
-    ctx.lineWidth = 2;
-    ctx.fillStyle = '#f5fbe6';
+    ctx.strokeStyle = '#dcff50';
+    ctx.lineWidth = 2.2;
+    ctx.fillStyle = '#a78bfa';
     for (const [a, b] of connections) {
       ctx.beginPath();
       ctx.moveTo(hand[a].x * canvasEl.width, hand[a].y * canvasEl.height);

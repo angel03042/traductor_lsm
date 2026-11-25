@@ -974,9 +974,9 @@ function applyFacialExpression(expressionKey, visemeWeights, gazeDownWeight, dt)
 function addStudioBackdrop() {
   const ringGeo = new THREE.RingGeometry(0.46, 0.488, 64);
   const ringMat = new THREE.MeshBasicMaterial({
-    color: 0x9bc7a8,
+    color: 0x8b5cf6,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.36,
     side: THREE.DoubleSide
   });
   studioRingMesh = new THREE.Mesh(ringGeo, ringMat);
@@ -1012,7 +1012,7 @@ function initThreeScene() {
   scene.environment = envRenderTarget.texture;
   pmrem.dispose();
 
-  const hemiLight = new THREE.HemisphereLight(0xfff7f0, 0x163128, 0.74);
+  const hemiLight = new THREE.HemisphereLight(0xfff8f2, 0x09090d, 0.78);
   scene.add(hemiLight);
 
   const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.98);
@@ -1029,11 +1029,11 @@ function initThreeScene() {
   keyLight.shadow.bias = -0.0004;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xbbe3cc, 0.66);
+  const fillLight = new THREE.DirectionalLight(0xddd6fe, 0.62);
   fillLight.position.set(-2.4, 1.8, 1.6);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xd9f7df, 1.18);
+  const rimLight = new THREE.DirectionalLight(0xc4b5fd, 1.25);
   rimLight.position.set(-1.1, 2.4, -2.6);
   scene.add(rimLight);
 

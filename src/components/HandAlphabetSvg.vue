@@ -279,7 +279,7 @@ function attachAnatomicalDetails() {
   const wristBone = bonesByName.wrist;
   if (wristBone) {
     wristCapMaterial = new THREE.MeshStandardMaterial({
-      color: 0x1e4437,
+      color: 0x18181b,
       roughness: 0.65,
       metalness: 0.08
     });
@@ -303,27 +303,27 @@ function updateMeshAppearance() {
   const isSkin = finishMode.value === 'skin';
 
   // Paleta rica con contraste real entre dorso, palma, pliegues y yemas
-  const dorsalColor = new THREE.Color(isSkin ? 0xd99b78 : 0xc1cbc5);
-  const palmColor = new THREE.Color(isSkin ? 0xecbba0 : 0xdbe3de);
-  const creviceShadowColor = new THREE.Color(isSkin ? 0x8f4e37 : 0x5d6e65);
-  const tipBlushColor = new THREE.Color(isSkin ? 0xd8886e : 0xb2bfb7);
-  const wristShadeColor = new THREE.Color(isSkin ? 0xb57557 : 0x8d9b93);
-  const highlightColor = new THREE.Color(isSkin ? 0x7be0a2 : 0x8be6ae);
+  const dorsalColor = new THREE.Color(isSkin ? 0xd99b78 : 0xd4d4d8);
+  const palmColor = new THREE.Color(isSkin ? 0xecbba0 : 0xe4e4e7);
+  const creviceShadowColor = new THREE.Color(isSkin ? 0x8f4e37 : 0x52525b);
+  const tipBlushColor = new THREE.Color(isSkin ? 0xd8886e : 0xa1a1aa);
+  const wristShadeColor = new THREE.Color(isSkin ? 0xb57557 : 0x71717a);
+  const highlightColor = new THREE.Color(isSkin ? 0xa78bfa : 0xdcff50);
 
   handMaterial.roughness = isSkin ? 0.54 : 0.46;
   handMaterial.metalness = isSkin ? 0.02 : 0.06;
   handMaterial.bumpScale = isSkin ? 0.00065 : 0.0008;
   handMaterial.sheen = isSkin ? 0.45 : 0.18;
-  handMaterial.sheenColor.setHex(isSkin ? 0xffc6aa : 0xeff7f2);
+  handMaterial.sheenColor.setHex(isSkin ? 0xffc6aa : 0xf4f4f5);
   handMaterial.envMapIntensity = isSkin ? 0.36 : 0.45;
 
   if (nailMaterial) {
-    nailMaterial.color.setHex(isSkin ? 0xf8e2d8 : 0xe6eeea);
+    nailMaterial.color.setHex(isSkin ? 0xf8e2d8 : 0xe4e4e7);
     nailMaterial.roughness = isSkin ? 0.16 : 0.25;
     nailMaterial.clearcoat = isSkin ? 0.95 : 0.7;
   }
   if (wristCapMaterial) {
-    wristCapMaterial.color.setHex(isSkin ? 0x1d4336 : 0x264b3e);
+    wristCapMaterial.color.setHex(isSkin ? 0x18181b : 0x27272a);
   }
 
   const geo = handSkinnedMesh.geometry;
@@ -501,23 +501,23 @@ function buildMotionTrail(motionType) {
 
   const tubeGeo = new THREE.TubeGeometry(motionCurve, 36, 0.018, 10, false);
   const tubeMat = new THREE.MeshBasicMaterial({
-    color: 0xc5edaa,
+    color: 0xdcff50,
     transparent: true,
-    opacity: 0.72
+    opacity: 0.85
   });
   motionTrailGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
 
   const endPoint = motionCurve.getPoint(1);
   const endTangent = motionCurve.getTangent(1).normalize();
   const coneGeo = new THREE.ConeGeometry(0.055, 0.14, 14);
-  const coneMat = new THREE.MeshBasicMaterial({ color: 0xe6f8d5 });
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xeaff8c });
   const arrowHead = new THREE.Mesh(coneGeo, coneMat);
   arrowHead.position.copy(endPoint);
   arrowHead.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endTangent);
   motionTrailGroup.add(arrowHead);
 
   const beadGeo = new THREE.SphereGeometry(0.044, 16, 14);
-  const beadMat = new THREE.MeshBasicMaterial({ color: 0xf4fde8 });
+  const beadMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   motionPulseBead = new THREE.Mesh(beadGeo, beadMat);
   motionTrailGroup.add(motionPulseBead);
 }
@@ -525,9 +525,9 @@ function buildMotionTrail(motionType) {
 function addStudioPedestal() {
   const outerRingGeo = new THREE.RingGeometry(0.95, 0.985, 64);
   const outerRingMat = new THREE.MeshBasicMaterial({
-    color: 0x9bc7a8,
+    color: 0x8b5cf6,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.34,
     side: THREE.DoubleSide
   });
   const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
@@ -572,7 +572,7 @@ function initThreeScene() {
   bumpTexture = createMicroGrainTexture();
 
   // Iluminación dramática con contraste claro-oscuro 3D para definir cada dedo y pliegue
-  const hemiLight = new THREE.HemisphereLight(0xfff5ec, 0x0a1c15, 0.36);
+  const hemiLight = new THREE.HemisphereLight(0xfff5ec, 0x09090d, 0.4);
   scene.add(hemiLight);
 
   // Luz principal cálida (Key Light) proyectando sombras nítidas 2048x2048 entre dedos y palma
@@ -592,12 +592,12 @@ function initThreeScene() {
   scene.add(keyLight);
 
   // Luz de relleno lateral fría/suave para dar contraste cromático en la zona de sombra
-  const fillLight = new THREE.DirectionalLight(0x98cbb2, 0.38);
+  const fillLight = new THREE.DirectionalLight(0xddd6fe, 0.42);
   fillLight.position.set(-4.5, 0.8, 1.8);
   scene.add(fillLight);
 
   // Contraluz de borde (Rim Light) que recorta la silueta 3D de los dedos sobre el fondo oscuro
-  const rimLight = new THREE.DirectionalLight(0xd9f7df, 1.45);
+  const rimLight = new THREE.DirectionalLight(0xc4b5fd, 1.48);
   rimLight.position.set(-1.8, 3.2, -4.6);
   scene.add(rimLight);
 
