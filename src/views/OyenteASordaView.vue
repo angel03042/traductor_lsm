@@ -3,6 +3,7 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import AvatarLsmViewer from '@/components/AvatarLsmViewer.vue';
 import {
   LSM_SIGN_LIST,
+  SIGN_CATEGORIES,
   QUICK_PHRASES,
   translateSpanishToLsmQueue
 } from '@/data/lsmAvatarSigns.js';
@@ -11,9 +12,13 @@ import { toast } from '@/data/store.js';
 const inputText = ref('Hola, ¿cómo estás?');
 const lastBuiltText = ref('');
 const queueItems = ref([]);
+const wordBlocks = ref([]);
 const summaryTokens = ref([]);
+const omittedWords = ref([]);
+const reorderedQuestion = ref(false);
 const detectedQuestion = ref(false);
 const detectedNegation = ref(false);
+const selectedCategory = ref('Todas');
 
 const activeIndex = ref(0);
 // 'idle' | 'playing' | 'paused' | 'finished'
@@ -33,9 +38,18 @@ const isListening = ref(false);
 const micAlert = ref('');
 let recognition = null;
 
+const isActivelyAnimating = computed(() => {
+  return playbackStatus.value === 'playing' || playbackStatus.value === 'paused';
+});
+
 const currentItem = computed(() => {
   if (!queueItems.value.length) return null;
   return queueItems.value[activeIndex.value] || queueItems.value[0];
+});
+
+const activeBlockIndex = computed(() => {
+  if (!isActivelyAnimating.value || !currentItem.value) return -1;
+  return typeof currentItem.value.blockIndex === 'number' ? currentItem.value.blockIndex : -1;
 });
 
 const overallProgressPercent = computed(() => {
@@ -43,6 +57,22 @@ const overallProgressPercent = computed(() => {
   if (!total || playbackStatus.value === 'idle') return 0;
   if (playbackStatus.value === 'finished') return 100;
   return Math.min(100, Math.round(((activeIndex.value + itemProgress.value) / total) * 100));
+});
+
+const stageProgressLabel = computed(() => {
+  const totalBlocks = wordBlocks.value.length;
+  if (!totalBlocks) return 'En espera';
+  if (playbackStatus.value === 'idle') {
+    return `Listo · ${totalBlocks} ${totalBlocks === 1 ? 'unidad LSM' : 'unidades LSM'}`;
+  }
+  if (playbackStatus.value === 'finished') {
+    return `Completado · ${totalBlocks} ${totalBlocks === 1 ? 'unidad LSM' : 'unidades LSM'}`;
+  }
+  const curBlock = (currentItem.value?.blockIndex ?? 0) + 1;
+  if (currentItem.value?.type === 'letter') {
+    return `Unidad ${curBlock} de ${totalBlocks} · Letra ${currentItem.value.letterIndex + 1}/${currentItem.value.letterTotal}`;
+  }
+  return `Unidad ${curBlock} de ${totalBlocks}`;
 });
 
 const playButtonLabel = computed(() => {
@@ -59,12 +89,49 @@ const spellFallbackCount = computed(() => {
   return summaryTokens.value.filter(t => t.type === 'spell').length;
 });
 
+const hasAdaptedRoots = computed(() => {
+  return wordBlocks.value.some(b => b.type === 'sign' && b.showSourceHint);
+});
+
+const filteredCatalogSigns = computed(() => {
+  if (selectedCategory.value === 'Todas') return LSM_SIGN_LIST;
+  return LSM_SIGN_LIST.filter(s => s.category === selectedCategory.value);
+});
+
+function categoryCount(cat) {
+  if (cat === 'Todas') return LSM_SIGN_LIST.length;
+  return LSM_SIGN_LIST.filter(s => s.category === cat).length;
+}
+
+function isBlockActive(block, idx) {
+  return isActivelyAnimating.value && activeBlockIndex.value === idx;
+}
+
+function isBlockPassed(block, idx) {
+  if (playbackStatus.value === 'finished') return true;
+  if (!isActivelyAnimating.value) return false;
+  return idx < activeBlockIndex.value;
+}
+
+function isSpellLetterActive(block, letterIdx) {
+  return isActivelyAnimating.value && activeIndex.value === block.startItemIndex + letterIdx;
+}
+
+function isSpellLetterPassed(block, letterIdx) {
+  if (playbackStatus.value === 'finished') return true;
+  if (!isActivelyAnimating.value) return false;
+  return activeIndex.value > block.startItemIndex + letterIdx;
+}
+
 function syncQueueOnly() {
   const clean = inputText.value.trim();
   const result = translateSpanishToLsmQueue(clean);
   lastBuiltText.value = clean;
   queueItems.value = result.items;
+  wordBlocks.value = result.wordBlocks;
   summaryTokens.value = result.summaryTokens;
+  omittedWords.value = result.omittedWords;
+  reorderedQuestion.value = result.reorderedQuestion;
   detectedQuestion.value = result.isQuestion;
   detectedNegation.value = result.hasNegation;
   activeIndex.value = 0;
@@ -147,7 +214,10 @@ function clearInput() {
   inputText.value = '';
   lastBuiltText.value = '';
   queueItems.value = [];
+  wordBlocks.value = [];
   summaryTokens.value = [];
+  omittedWords.value = [];
+  reorderedQuestion.value = false;
   detectedQuestion.value = false;
   detectedNegation.value = false;
   activeIndex.value = 0;
@@ -236,11 +306,11 @@ function toggleDictation() {
   }
 }
 
-// Al editar manualmente el texto, actualizamos la glosa y preparamos para arrancar desde cero
+// Mantener SIEMPRE sincronizado el mensaje del oyente con la secuencia debajo del modelo 3D
 watch(inputText, val => {
-  if (val.trim() !== lastBuiltText.value && playbackStatus.value !== 'playing') {
-    syncQueueOnly();
+  if (val.trim() !== lastBuiltText.value) {
     playbackStatus.value = 'idle';
+    syncQueueOnly();
   }
 });
 
@@ -256,11 +326,11 @@ onBeforeUnmount(() => {
   <section id="speak-view" class="page">
     <div class="page-heading">
       <div>
-        <div class="eyebrow">COMUNICACIÓN OYENTE → SORDA · PROTOTIPO 3D</div>
+        <div class="eyebrow">COMUNICACIÓN OYENTE → SORDA · INTÉRPRETE 3D</div>
         <h1>De tu voz o texto a señas<span>.</span></h1>
         <p>
-          Escribe o dicta una frase en español. El avatar humano 3D interpreta señas cotidianas en LSM con expresión facial
-          y deletrea automáticamente las palabras nuevas.
+          Escribe o dicta una frase en español. El avatar humano 3D adapta la frase a gramática de Lengua de Señas Mexicana
+          (glosa LSM) y deletrea automáticamente los nombres propios o palabras nuevas.
         </p>
       </div>
     </div>
@@ -270,15 +340,7 @@ onBeforeUnmount(() => {
       <section class="camera-card avatar-stage-card" aria-label="Avatar 3D en LSM">
         <div class="card-heading">
           <h2><svg><use href="#i-person"/></svg> Intérprete humano 3D</h2>
-          <span class="small-muted">
-            {{
-              playbackStatus === 'idle'
-                ? 'Listo desde el inicio'
-                : queueItems.length
-                  ? `Paso ${activeIndex + 1} de ${queueItems.length}`
-                  : 'En espera'
-            }}
-          </span>
+          <span class="small-muted">{{ stageProgressLabel }}</span>
         </div>
 
         <AvatarLsmViewer
@@ -290,28 +352,73 @@ onBeforeUnmount(() => {
           @progress="val => (itemProgress = val)"
         />
 
-        <!-- Línea de tiempo de señas y deletreo -->
+        <!-- Línea de tiempo sincronizada en Glosa LSM -->
         <div class="avatar-timeline-wrap">
           <div class="progress-track spell-progress-track">
             <span :style="{ width: overallProgressPercent + '%' }"></span>
           </div>
 
-          <div v-if="queueItems.length" class="avatar-queue-strip" role="list" aria-label="Secuencia de señas">
-            <button
-              v-for="(item, idx) in queueItems"
-              :key="item.id"
-              type="button"
-              class="queue-step-chip"
-              :class="{
-                active: playbackStatus !== 'idle' && playbackStatus !== 'finished' && idx === activeIndex,
-                passed: playbackStatus === 'finished' || (playbackStatus !== 'idle' && idx < activeIndex),
-                letter: item.type === 'letter'
-              }"
-              @click="jumpToItem(idx)"
-            >
-              <span v-if="item.type === 'sign'">{{ item.label }}</span>
-              <span v-else>{{ item.letter }}</span>
-            </button>
+          <div v-if="wordBlocks.length" class="avatar-timeline-header">
+            <span class="timeline-glosa-title">// SECUENCIA EN GLOSA LSM</span>
+            <span v-if="omittedWords.length || hasAdaptedRoots || reorderedQuestion" class="timeline-glosa-hint">
+              Adaptada a estructura propia de LSM
+            </span>
+          </div>
+
+          <div v-if="wordBlocks.length" class="avatar-queue-strip" role="list" aria-label="Secuencia en Glosa LSM">
+            <template v-for="(block, bIdx) in wordBlocks" :key="block.id">
+              <!-- Seña directa o adaptada desde verbo conjugado / sinónimo -->
+              <button
+                v-if="block.type === 'sign'"
+                type="button"
+                class="queue-step-chip sign-block"
+                :class="{
+                  active: isBlockActive(block, bIdx),
+                  passed: isBlockPassed(block, bIdx)
+                }"
+                :title="block.showSourceHint ? `Español: “${block.sourceWord}” → Glosa LSM: ${block.label}` : `Seña LSM: ${block.label}`"
+                @click="jumpToItem(block.startItemIndex)"
+              >
+                <small v-if="block.showSourceHint" class="chip-origin-word">“{{ block.sourceWord }}” →</small>
+                <span>{{ block.label }}</span>
+              </button>
+
+              <!-- Palabra deletreada agrupada en un solo bloque legible -->
+              <div
+                v-else
+                class="spell-word-group"
+                :class="{
+                  active: isBlockActive(block, bIdx),
+                  passed: isBlockPassed(block, bIdx)
+                }"
+                role="group"
+                :aria-label="`Deletreo de ${block.sourceWord}`"
+              >
+                <button
+                  type="button"
+                  class="spell-group-tag"
+                  :title="`Deletrear “${block.sourceWord}” desde el inicio`"
+                  @click="jumpToItem(block.startItemIndex)"
+                >
+                  Deletreo “{{ block.sourceWord }}”:
+                </button>
+                <div class="spell-group-letters">
+                  <button
+                    v-for="(ch, lIdx) in block.letters"
+                    :key="`${block.id}-${lIdx}-${ch}`"
+                    type="button"
+                    class="queue-step-chip letter"
+                    :class="{
+                      active: isSpellLetterActive(block, lIdx),
+                      passed: isSpellLetterPassed(block, lIdx)
+                    }"
+                    @click="jumpToItem(block.startItemIndex + lIdx)"
+                  >
+                    {{ ch }}
+                  </button>
+                </div>
+              </div>
+            </template>
           </div>
           <p v-else class="small-muted avatar-empty-queue">
             Escribe una frase o elige un ejemplo rápido para generar la secuencia en señas.
@@ -382,7 +489,7 @@ onBeforeUnmount(() => {
       <section class="translation-card avatar-input-card" aria-label="Entrada en español">
         <div class="output-heading">
           <span>MENSAJE DEL OYENTE</span>
-          <span class="output-language">Español → LSM</span>
+          <span class="output-language">Español → Glosa LSM</span>
         </div>
 
         <div class="avatar-textarea-wrap">
@@ -433,33 +540,48 @@ onBeforeUnmount(() => {
           <span>{{ micAlert }}</span>
         </div>
 
-        <!-- Desglose transparente: señas completas vs deletreo automático -->
+        <!-- Desglose transparente: español del oyente -> glosa LSM -->
         <div v-if="summaryTokens.length" class="avatar-gloss-box">
           <div class="avatar-gloss-header">
-            <span class="eyebrow">INTERPRETACIÓN EN LSM</span>
+            <span class="eyebrow">TRADUCCIÓN A GLOSA LSM</span>
             <span class="small-muted">
               {{ signMatchCount }} {{ signMatchCount === 1 ? 'seña' : 'señas' }}
               <template v-if="spellFallbackCount">
-                · {{ spellFallbackCount }} {{ spellFallbackCount === 1 ? 'palabra deletreada' : 'palabras deletreadas' }}
+                · {{ spellFallbackCount }} {{ spellFallbackCount === 1 ? 'deletreo' : 'deletreos' }}
               </template>
             </span>
           </div>
           <div class="avatar-gloss-chips">
-            <span
+            <button
               v-for="(tok, idx) in summaryTokens"
               :key="idx + '-' + tok.label"
-              class="gloss-chip"
-              :class="tok.type"
+              type="button"
+              class="gloss-chip clickable"
+              :class="[tok.type, { active: isActivelyAnimating && activeBlockIndex === idx }]"
+              @click="jumpToItem(wordBlocks[idx]?.startItemIndex || 0)"
             >
-              <strong>{{ tok.label }}</strong>
+              <em v-if="tok.type === 'sign' && tok.showSourceHint" class="gloss-source-word">“{{ tok.sourceWord }}” →</em>
+              <strong>{{ tok.type === 'spell' ? `“${tok.sourceWord}” (${tok.label})` : tok.label }}</strong>
               <small>{{ tok.type === 'sign' ? 'Seña' : 'Deletreo 3D' }}</small>
-            </span>
+            </button>
             <span v-if="detectedQuestion" class="gloss-chip tone">
               <small>Expresión: Pregunta</small>
             </span>
             <span v-else-if="detectedNegation" class="gloss-chip tone">
               <small>Expresión: Negación</small>
             </span>
+          </div>
+
+          <div v-if="omittedWords.length || hasAdaptedRoots || reorderedQuestion" class="lsm-grammar-notes">
+            <p v-if="hasAdaptedRoots">
+              <strong>Raíz LSM:</strong> los verbos conjugados se signan en su forma base (infinitivo).
+            </p>
+            <p v-if="omittedWords.length">
+              <strong>Conectores omitidos:</strong> {{ omittedWords.map(w => `“${w}”`).join(', ') }} (la LSM no usa artículos ni verbos copulativos de enlace).
+            </p>
+            <p v-if="reorderedQuestion">
+              <strong>Orden interrogativo LSM:</strong> la seña de pregunta se coloca al final de la oración.
+            </p>
           </div>
         </div>
 
@@ -472,6 +594,7 @@ onBeforeUnmount(() => {
               :key="phrase"
               type="button"
               class="quick-phrase-btn"
+              :class="{ active: inputText.trim() === phrase }"
               @click="useQuickPhrase(phrase)"
             >
               {{ phrase }}
@@ -479,16 +602,30 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- Catálogo de las 16 señas integradas -->
+        <!-- Catálogo de las 40 señas verificadas con filtro por categoría -->
         <div class="avatar-section-block">
-          <span class="eyebrow">SEÑAS COTIDIANAS DISPONIBLES ({{ LSM_SIGN_LIST.length }})</span>
+          <span class="eyebrow">SEÑAS COTIDIANAS VERIFICADAS ({{ LSM_SIGN_LIST.length }})</span>
+          <div class="catalog-category-tabs" role="tablist" aria-label="Categorías de señas LSM">
+            <button
+              v-for="cat in SIGN_CATEGORIES"
+              :key="cat"
+              type="button"
+              role="tab"
+              :aria-selected="selectedCategory === cat"
+              class="catalog-cat-pill"
+              :class="{ active: selectedCategory === cat }"
+              @click="selectedCategory = cat"
+            >
+              {{ cat }} <span>{{ categoryCount(cat) }}</span>
+            </button>
+          </div>
           <div class="available-signs-chips">
             <button
-              v-for="sign in LSM_SIGN_LIST"
+              v-for="sign in filteredCatalogSigns"
               :key="sign.id"
               type="button"
               class="sign-chip clickable"
-              :class="{ active: playbackStatus !== 'idle' && currentItem?.signId === sign.id }"
+              :class="{ active: isActivelyAnimating && currentItem?.signId === sign.id }"
               :title="sign.description"
               @click="previewCatalogSign(sign)"
             >
@@ -500,7 +637,7 @@ onBeforeUnmount(() => {
 
         <div class="panel-footer">
           <svg><use href="#i-shield"/></svg>
-          Prototipo educativo: señas cotidianas + deletreo automático 3D para palabras nuevas.
+          Glosa LSM verificada: 40 señas cotidianas + deletreo dactilológico 3D automático.
         </div>
       </section>
     </div>

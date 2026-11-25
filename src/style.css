@@ -24,7 +24,7 @@
   --green: #7c3aed;
   --mint: #f3efff;
 
-  --font-display: 'Barlow Condensed', 'Space Grotesk', sans-serif;
+  --font-display: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
   --font-heading: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -464,10 +464,10 @@ main {
 
 h1 {
   font-family: var(--font-display);
-  font-size: clamp(34px, 3.8vw, 52px);
-  line-height: 0.98;
-  letter-spacing: -0.01em;
-  font-weight: 800;
+  font-size: clamp(32px, 3.4vw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: 700;
   text-transform: uppercase;
   color: var(--ink);
   margin: 8px 0 10px;
@@ -3217,15 +3217,40 @@ dialog p {
   white-space: nowrap;
 }
 .avatar-timeline-wrap {
-  padding: 0 12px 14px;
+  padding: 0 14px 14px;
+}
+.avatar-timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.timeline-glosa-title {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--violet);
+  text-transform: uppercase;
+}
+.timeline-glosa-hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-soft);
 }
 .avatar-queue-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
 }
 .queue-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 5px 10px;
   border-radius: 2px;
   border: 1px solid var(--line);
@@ -3241,12 +3266,62 @@ dialog p {
   border-color: var(--violet);
   background: var(--violet-soft);
 }
-.queue-step-chip.letter {
-  min-width: 28px;
-  padding: 5px 7px;
+.chip-origin-word {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: none;
+  color: var(--muted);
+}
+.queue-step-chip.passed .chip-origin-word {
+  color: var(--violet);
+  opacity: 0.85;
+}
+.queue-step-chip.active .chip-origin-word {
+  color: #d4d4d8;
+}
+.spell-word-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 3px 6px 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--volt-border);
   background: var(--volt-soft);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.spell-word-group.passed {
+  border-color: var(--violet-border);
+  background: var(--violet-soft);
+}
+.spell-word-group.active {
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--violet);
+}
+.spell-group-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 2px 2px;
+  text-transform: uppercase;
+}
+.spell-word-group.passed .spell-group-tag {
+  color: var(--violet);
+}
+.spell-group-letters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.queue-step-chip.letter {
+  min-width: 25px;
+  justify-content: center;
+  padding: 3px 6px;
+  background: var(--surface);
   border-color: var(--volt-border);
   color: var(--ink);
+  font-size: 11px;
 }
 .queue-step-chip.passed {
   background: var(--violet-soft);
@@ -3360,7 +3435,7 @@ dialog p {
 .gloss-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 4px 9px;
   border-radius: 2px;
   font-family: var(--font-mono);
@@ -3368,6 +3443,16 @@ dialog p {
   border: 1px solid var(--violet-border);
   background: var(--violet-soft);
   color: var(--ink);
+  text-align: left;
+}
+.gloss-chip.clickable:hover {
+  border-color: var(--violet);
+  box-shadow: 2px 2px 0 var(--violet);
+}
+.gloss-source-word {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--muted);
 }
 .gloss-chip small {
   font-size: 10px;
@@ -3383,6 +3468,18 @@ dialog p {
 .gloss-chip.spell small {
   color: #4d6600;
 }
+.gloss-chip.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--volt);
+  box-shadow: 2px 2px 0 var(--violet);
+}
+.gloss-chip.active .gloss-source-word {
+  color: #d4d4d8;
+}
+.gloss-chip.active small {
+  color: var(--volt);
+}
 .gloss-chip.tone {
   border-color: var(--ink);
   background: var(--ink);
@@ -3391,6 +3488,24 @@ dialog p {
 .gloss-chip.tone small {
   color: var(--volt);
 }
+.lsm-grammar-notes {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lsm-grammar-notes p {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.lsm-grammar-notes strong {
+  color: var(--ink);
+  font-weight: 700;
+}
 .avatar-section-block {
   display: flex;
   flex-direction: column;
@@ -3398,6 +3513,50 @@ dialog p {
 }
 .avatar-section-block .available-signs-chips {
   margin: 2px 0 4px;
+  max-height: 188px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.catalog-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.catalog-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.catalog-cat-pill span {
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: #e4e4eb;
+  color: var(--ink);
+}
+.catalog-cat-pill:hover {
+  border-color: var(--violet);
+  color: var(--ink);
+}
+.catalog-cat-pill.active {
+  background: var(--violet);
+  border-color: var(--ink);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.catalog-cat-pill.active span {
+  background: var(--volt);
+  color: var(--ink);
+  font-weight: 700;
 }
 .quick-phrases-grid {
   display: flex;
@@ -3416,7 +3575,8 @@ dialog p {
   text-align: left;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.quick-phrase-btn:hover {
+.quick-phrase-btn:hover,
+.quick-phrase-btn.active {
   background: var(--violet-soft);
   border-color: var(--violet);
   color: var(--ink);
