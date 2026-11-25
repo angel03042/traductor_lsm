@@ -23,6 +23,7 @@ onMounted(() => {
   initAppLoader()
   const hashView = {
     '#vocabulario': 'vocabulary',
+    '#hablar': 'speak',
     '#abecedario': 'alphabet',
     '#guia': 'guide',
     '#traductor': 'translator'

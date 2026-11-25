@@ -34,6 +34,15 @@ import { state, readyCount, isDevEnv, showView, setCreatorMode } from '@/data/st
         <svg><use href="#i-camera"/></svg> Traductor <span class="nav-dot"></span>
       </button>
       <button
+        class="nav-item"
+        :class="{ active: state.currentView === 'speak' }"
+        data-view="speak"
+        :aria-current="state.currentView === 'speak' ? 'page' : undefined"
+        @click="showView('speak')"
+      >
+        <svg><use href="#i-person"/></svg> Español → LSM
+      </button>
+      <button
         v-if="state.creatorMode"
         class="nav-item"
         :class="{ active: state.currentView === 'vocabulary' }"

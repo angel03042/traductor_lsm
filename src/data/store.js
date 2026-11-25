@@ -320,6 +320,7 @@ export const wordCountLabel = computed(() => {
 export const breadcrumbTitle = computed(() => {
   return {
     translator: 'Traductor',
+    speak: 'Español → LSM',
     vocabulary: 'Mi vocabulario',
     alphabet: 'Abecedario LSM',
     guide: 'Guía de uso'
@@ -393,7 +394,7 @@ export function showView(view, updateRoute = true) {
     toast('Cámara apagada automáticamente por privacidad al cambiar de sección.');
   }
   state.currentView = view;
-  const routeMap = { translator: '/', vocabulary: '/vocabulario', alphabet: '/abecedario', guide: '/guia' };
+  const routeMap = { translator: '/', speak: '/hablar', vocabulary: '/vocabulario', alphabet: '/abecedario', guide: '/guia' };
   if (updateRoute && routerInstance) {
     const targetPath = routeMap[view] || '/';
     if (routerInstance.currentRoute.value.path !== targetPath) {
@@ -573,9 +574,9 @@ function drawHands(result) {
   ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
   if (!state.showPoints) return;
   for (const hand of result.landmarks) {
-    ctx.strokeStyle = '#c5edaa';
-    ctx.lineWidth = 2;
-    ctx.fillStyle = '#f5fbe6';
+    ctx.strokeStyle = '#dcff50';
+    ctx.lineWidth = 2.2;
+    ctx.fillStyle = '#a78bfa';
     for (const [a, b] of connections) {
       ctx.beginPath();
       ctx.moveTo(hand[a].x * canvasEl.width, hand[a].y * canvasEl.height);
