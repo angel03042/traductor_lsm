@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { useStageFullscreen } from '@/utils/useStageFullscreen.js';
 
 const props = defineProps({
   letterData: {
@@ -28,16 +29,50 @@ const props = defineProps({
   stepKey: {
     type: Number,
     default: 0
+  },
+  showLetterNav: {
+    type: Boolean,
+    default: false
+  },
+  showSpellControls: {
+    type: Boolean,
+    default: false
+  },
+  isPlayingSpell: {
+    type: Boolean,
+    default: false
   }
 });
 
-const emit = defineEmits(['select-finger']);
+const emit = defineEmits(['select-finger', 'prev-letter', 'next-letter', 'toggle-spell-play']);
 
+const stageRef = ref(null);
 const containerRef = ref(null);
 const activeCameraPreset = ref('front');
 const autoRotate = ref(false);
 const finishMode = ref('skin'); // 'skin' (piel humana sombreada) | 'sculpt' (arcilla de estudio)
 const modelLoading = ref(true);
+const showFsPanel = ref(true);
+
+function syncRendererSize() {
+  const container = containerRef.value;
+  if (!container || !renderer || !camera) return;
+  const w = container.clientWidth || 420;
+  const h = container.clientHeight || 320;
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+const { isFullscreen, isPseudoFullscreen, toggleFullscreen } = useStageFullscreen(
+  stageRef,
+  syncRendererSize
+);
+
+function toggleFsPanel() {
+  showFsPanel.value = !showFsPanel.value;
+  requestAnimationFrame(syncRendererSize);
+}
 
 const CAMERA_PRESETS = {
   front: { azimuth: 0, polar: 0.08, distance: 4.45, label: 'Frente' },
@@ -115,10 +150,14 @@ let nailMaterial = null;
 let wristCapMaterial = null;
 let bakedVertexAO = null;
 let bakedPalmFactor = null;
+let bakedJointCrease = null;
 const bonesByName = {};
 const restQuaternions = {};
 const startBoneQuats = {};
 const targetBoneQuats = {};
+let currentFsZoomScale = 1;
+let currentLookY = 0.1;
+let currentCamLiftY = 0.12;
 
 let isDragging = false;
 let pointerDownPos = { x: 0, y: 0 };
@@ -205,11 +244,14 @@ function createMicroGrainTexture() {
 function bakeGeometricVertexShading(geometry) {
   const pos = geometry.attributes.position;
   const norm = geometry.attributes.normal;
+  const skinIndexAttr = geometry.attributes.skinIndex;
+  const skinWeightAttr = geometry.attributes.skinWeight;
   const count = pos.count;
 
   const ao = new Float32Array(count);
   const palmFactor = new Float32Array(count);
-  const radius = 0.026;
+  const jointCrease = new Float32Array(count);
+  const radius = 0.028;
   const radiusSq = radius * radius;
 
   for (let i = 0; i < count; i++) {
@@ -222,6 +264,27 @@ function bakeGeometricVertexShading(geometry) {
 
     // En el GLB en reposo, -X es la cara palmar y +X es el dorso de la mano
     palmFactor[i] = Math.max(0, Math.min(1, (-nx + 0.35) / 1.35));
+
+    // Detectar bordes laterales entre dedos (|nz|) y pliegues articulares entre falanges
+    let maxWeight = 0;
+    let secondWeight = 0;
+    let fingerWeight = 0;
+    if (skinIndexAttr && skinWeightAttr) {
+      for (let k = 0; k < 4; k++) {
+        const bIdx = skinIndexAttr.getComponent(i, k);
+        const w = skinWeightAttr.getComponent(i, k);
+        if (bIdx >= 1) fingerWeight += w;
+        if (w > maxWeight) {
+          secondWeight = maxWeight;
+          maxWeight = w;
+        } else if (w > secondWeight) {
+          secondWeight = w;
+        }
+      }
+    }
+    const jointBlend = Math.min(1, secondWeight * 2.4);
+    const sideContour = fingerWeight > 0.45 ? Math.pow(Math.abs(nz), 1.45) * 0.65 : 0;
+    jointCrease[i] = Math.min(1, jointBlend * 0.55 + sideContour);
 
     let occlusion = 0;
     for (let j = 0; j < count; j++) {
@@ -238,11 +301,12 @@ function bakeGeometricVertexShading(geometry) {
         occlusion += dot * (1 - dist / radius);
       }
     }
-    ao[i] = Math.min(1, occlusion / 14.5);
+    ao[i] = Math.min(1, occlusion / 13.0);
   }
 
   bakedVertexAO = ao;
   bakedPalmFactor = palmFactor;
+  bakedJointCrease = jointCrease;
 }
 
 function attachAnatomicalDetails() {
@@ -301,26 +365,46 @@ function updateMeshAppearance() {
   if (!handSkinnedMesh || !handMaterial) return;
 
   const isSkin = finishMode.value === 'skin';
+  const target = pose3d.value;
 
-  // Paleta rica con contraste real entre dorso, palma, pliegues y yemas
-  const dorsalColor = new THREE.Color(isSkin ? 0xd99b78 : 0xd4d4d8);
-  const palmColor = new THREE.Color(isSkin ? 0xecbba0 : 0xe4e4e7);
-  const creviceShadowColor = new THREE.Color(isSkin ? 0x8f4e37 : 0x52525b);
-  const tipBlushColor = new THREE.Color(isSkin ? 0xd8886e : 0xa1a1aa);
-  const wristShadeColor = new THREE.Color(isSkin ? 0xb57557 : 0x71717a);
-  const highlightColor = new THREE.Color(isSkin ? 0xa78bfa : 0xdcff50);
+  // Paleta equilibrada con alto contraste entre dedos flexionados, pliegues, pulgar y palma
+  const dorsalColor = new THREE.Color(isSkin ? 0xd2916e : 0xcfcfd6);
+  const palmColor = new THREE.Color(isSkin ? 0xe5b194 : 0xe2e2e8);
+  const thumbAccentColor = new THREE.Color(isSkin ? 0xebbfa6 : 0xf0f0f5);
+  const creviceShadowColor = new THREE.Color(isSkin ? 0x6f3624 : 0x3f3f46);
+  const curledShadeColor = new THREE.Color(isSkin ? 0x934f39 : 0x52525b);
+  const tipBlushColor = new THREE.Color(isSkin ? 0xcf7c63 : 0x9ca3af);
+  const wristShadeColor = new THREE.Color(isSkin ? 0xa8684b : 0x6b7280);
+  const highlightColor = new THREE.Color(isSkin ? 0x8b5cf6 : 0xdcff50);
 
-  handMaterial.roughness = isSkin ? 0.54 : 0.46;
+  // Calcular nivel de flexión de cada dedo para sombrear falanges recogidas (ej. S, A, T, M, N)
+  const fingerCurlFactor = {
+    thumb: 0,
+    index: Math.min(1, ((target.index?.curl?.[0] || 0) + (target.index?.curl?.[1] || 0)) / 185),
+    middle: Math.min(1, ((target.middle?.curl?.[0] || 0) + (target.middle?.curl?.[1] || 0)) / 185),
+    ring: Math.min(1, ((target.ring?.curl?.[0] || 0) + (target.ring?.curl?.[1] || 0)) / 185),
+    pinky: Math.min(1, ((target.pinky?.curl?.[0] || 0) + (target.pinky?.curl?.[1] || 0)) / 185)
+  };
+
+  // Micro-diferenciación tonal entre dedos adyacentes para que nunca se fundan visualmente
+  const fingerMicroTint = {
+    index: -0.02,
+    middle: 0.025,
+    ring: -0.025,
+    pinky: 0.02
+  };
+
+  handMaterial.roughness = isSkin ? 0.56 : 0.46;
   handMaterial.metalness = isSkin ? 0.02 : 0.06;
-  handMaterial.bumpScale = isSkin ? 0.00065 : 0.0008;
-  handMaterial.sheen = isSkin ? 0.45 : 0.18;
-  handMaterial.sheenColor.setHex(isSkin ? 0xffc6aa : 0xf4f4f5);
-  handMaterial.envMapIntensity = isSkin ? 0.36 : 0.45;
+  handMaterial.bumpScale = isSkin ? 0.0008 : 0.00095;
+  handMaterial.sheen = isSkin ? 0.35 : 0.16;
+  handMaterial.sheenColor.setHex(isSkin ? 0xffc4a8 : 0xf4f4f5);
+  handMaterial.envMapIntensity = isSkin ? 0.30 : 0.40;
 
   if (nailMaterial) {
-    nailMaterial.color.setHex(isSkin ? 0xf8e2d8 : 0xe4e4e7);
-    nailMaterial.roughness = isSkin ? 0.16 : 0.25;
-    nailMaterial.clearcoat = isSkin ? 0.95 : 0.7;
+    nailMaterial.color.setHex(isSkin ? 0xedd0c4 : 0xd4d4d8);
+    nailMaterial.roughness = isSkin ? 0.28 : 0.32;
+    nailMaterial.clearcoat = isSkin ? 0.65 : 0.55;
   }
   if (wristCapMaterial) {
     wristCapMaterial.color.setHex(isSkin ? 0x18181b : 0x27272a);
@@ -344,6 +428,9 @@ function updateMeshAppearance() {
     let highlightWeight = 0;
     let tipWeight = 0;
     let wristWeight = 0;
+    let thumbWeight = 0;
+    let curlOcclusion = 0;
+    let microTint = 0;
 
     if (skinIndexAttr && skinWeightAttr) {
       for (let k = 0; k < 4; k++) {
@@ -359,32 +446,62 @@ function updateMeshAppearance() {
         if (boneIdx === 0) {
           wristWeight += w;
         }
+        if (FINGER_BONE_INDICES.thumb.includes(boneIdx)) {
+          thumbWeight += w;
+        } else if (FINGER_BONE_INDICES.index.includes(boneIdx)) {
+          curlOcclusion += w * fingerCurlFactor.index;
+          microTint += w * fingerMicroTint.index;
+        } else if (FINGER_BONE_INDICES.middle.includes(boneIdx)) {
+          curlOcclusion += w * fingerCurlFactor.middle;
+          microTint += w * fingerMicroTint.middle;
+        } else if (FINGER_BONE_INDICES.ring.includes(boneIdx)) {
+          curlOcclusion += w * fingerCurlFactor.ring;
+          microTint += w * fingerMicroTint.ring;
+        } else if (FINGER_BONE_INDICES.pinky.includes(boneIdx)) {
+          curlOcclusion += w * fingerCurlFactor.pinky;
+          microTint += w * fingerMicroTint.pinky;
+        }
       }
     }
 
-    // 1. Mezcla entre tono dorsal y tono palmar más cálido/claro
+    // 1. Mezcla entre tono dorsal y tono palmar
     const pFactor = bakedPalmFactor ? bakedPalmFactor[i] : 0.5;
     tmpColor.copy(dorsalColor).lerp(palmColor, pFactor);
 
-    // 2. Rubor natural en las yemas de los dedos
+    // 2. Ligera claridad en el pulgar para que destaque cuando cruza sobre el puño (S, T, M, N)
+    if (thumbWeight > 0.15) {
+      tmpColor.lerp(thumbAccentColor, Math.min(1, thumbWeight) * 0.28);
+    }
+
+    // 3. Micro-contraste entre dedos vecinos y sombreado de dedos flexionados en puño
+    if (microTint !== 0) {
+      tmpColor.offsetHSL(0, 0, microTint);
+    }
+    if (curlOcclusion > 0.2) {
+      tmpColor.lerp(curledShadeColor, Math.min(0.42, (curlOcclusion - 0.2) * 0.42));
+    }
+
+    // 4. Rubor natural en las yemas de los dedos
     if (tipWeight > 0) {
-      tmpColor.lerp(tipBlushColor, Math.min(1, tipWeight) * (isSkin ? 0.36 : 0.16));
+      tmpColor.lerp(tipBlushColor, Math.min(1, tipWeight) * (isSkin ? 0.34 : 0.16));
     }
 
-    // 3. Sombreado por oclusión ambiental geométrica (pliegues entre dedos, surco del pulgar y hueco palmar)
+    // 5. Contorno lateral entre dedos y pliegues de articulaciones (nudillos/falanges)
+    const creaseVal = bakedJointCrease ? bakedJointCrease[i] : 0;
     const aoVal = bakedVertexAO ? bakedVertexAO[i] : 0;
-    if (aoVal > 0.02) {
-      tmpColor.lerp(creviceShadowColor, Math.min(0.62, aoVal * (isSkin ? 0.62 : 0.56)));
+    const combinedCrevice = Math.min(1, aoVal * 0.72 + creaseVal * (0.42 + curlOcclusion * 0.35));
+    if (combinedCrevice > 0.02) {
+      tmpColor.lerp(creviceShadowColor, Math.min(0.68, combinedCrevice * (isSkin ? 0.64 : 0.58)));
     }
 
-    // 4. Gradiente suave de sombra hacia la base de la muñeca
+    // 6. Gradiente suave de sombra hacia la base de la muñeca
     if (wristWeight > 0.35) {
-      tmpColor.lerp(wristShadeColor, Math.min(1, (wristWeight - 0.35) * 1.4) * 0.42);
+      tmpColor.lerp(wristShadeColor, Math.min(1, (wristWeight - 0.35) * 1.4) * 0.38);
     }
 
-    // 5. Resaltado interactivo del dedo seleccionado
+    // 7. Resaltado interactivo del dedo seleccionado
     if (highlightWeight > 0) {
-      tmpColor.lerp(highlightColor, Math.min(1, highlightWeight * 1.15) * 0.65);
+      tmpColor.lerp(highlightColor, Math.min(1, highlightWeight * 1.15) * 0.68);
     }
 
     colorAttr.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
@@ -571,34 +688,35 @@ function initThreeScene() {
 
   bumpTexture = createMicroGrainTexture();
 
-  // Iluminación dramática con contraste claro-oscuro 3D para definir cada dedo y pliegue
-  const hemiLight = new THREE.HemisphereLight(0xfff5ec, 0x09090d, 0.4);
+  // Iluminación con luz rasante lateral-superior + rebote inferior para definir cada dedo incluso apuntando hacia abajo (M, N, Q)
+  const hemiLight = new THREE.HemisphereLight(0xfff5ec, 0x09090d, 0.34);
   scene.add(hemiLight);
 
-  // Luz principal cálida (Key Light) proyectando sombras nítidas 2048x2048 entre dedos y palma
-  const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.25);
-  keyLight.position.set(2.9, 4.4, 4.2);
+  const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.92);
+  keyLight.position.set(3.5, 4.3, 3.3);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 2048;
   keyLight.shadow.mapSize.height = 2048;
   keyLight.shadow.camera.near = 1.0;
   keyLight.shadow.camera.far = 12.0;
-  keyLight.shadow.camera.left = -1.65;
-  keyLight.shadow.camera.right = 1.65;
-  keyLight.shadow.camera.top = 1.65;
-  keyLight.shadow.camera.bottom = -1.65;
+  keyLight.shadow.camera.left = -1.75;
+  keyLight.shadow.camera.right = 1.75;
+  keyLight.shadow.camera.top = 1.75;
+  keyLight.shadow.camera.bottom = -1.75;
   keyLight.shadow.bias = -0.0003;
   keyLight.shadow.normalBias = 0.018;
   scene.add(keyLight);
 
-  // Luz de relleno lateral fría/suave para dar contraste cromático en la zona de sombra
-  const fillLight = new THREE.DirectionalLight(0xddd6fe, 0.42);
-  fillLight.position.set(-4.5, 0.8, 1.8);
+  const fillLight = new THREE.DirectionalLight(0xddd6fe, 0.48);
+  fillLight.position.set(-4.3, 1.1, 2.1);
   scene.add(fillLight);
 
-  // Contraluz de borde (Rim Light) que recorta la silueta 3D de los dedos sobre el fondo oscuro
-  const rimLight = new THREE.DirectionalLight(0xc4b5fd, 1.48);
-  rimLight.position.set(-1.8, 3.2, -4.6);
+  const bottomBounceLight = new THREE.DirectionalLight(0xffe8d6, 0.72);
+  bottomBounceLight.position.set(-0.6, -3.2, 3.6);
+  scene.add(bottomBounceLight);
+
+  const rimLight = new THREE.DirectionalLight(0xc4b5fd, 1.52);
+  rimLight.position.set(-1.8, 3.1, -4.5);
   scene.add(rimLight);
 
   addStudioPedestal();
@@ -794,12 +912,22 @@ function initThreeScene() {
     currentCamera.polar = lerp(currentCamera.polar, targetCamera.polar, 0.14);
     currentCamera.distance = lerp(currentCamera.distance, targetCamera.distance, 0.14);
 
-    const r = currentCamera.distance;
+    // Vista normal 100 % igual a la original; solo en pantalla completa se aleja y centra
+    const targetFsZoom = isFullscreen.value ? 1.32 : 1.0;
+    const targetLookY = isFullscreen.value ? 0.02 : 0.1;
+    const targetLiftY = isFullscreen.value ? 0.04 : 0.12;
+    currentFsZoomScale = lerp(currentFsZoomScale, targetFsZoom, 0.16);
+    currentLookY = lerp(currentLookY, targetLookY, 0.16);
+    currentCamLiftY = lerp(currentCamLiftY, targetLiftY, 0.16);
+
+    const aspect = camera.aspect || 1;
+    const aspectBoost = aspect < 0.95 ? Math.min(1.38, 0.95 / Math.max(0.45, aspect)) : 1;
+    const r = currentCamera.distance * currentFsZoomScale * aspectBoost;
     const cosPolar = Math.cos(currentCamera.polar);
     camera.position.x = r * Math.sin(currentCamera.azimuth) * cosPolar;
-    camera.position.y = r * Math.sin(currentCamera.polar) + 0.12;
+    camera.position.y = r * Math.sin(currentCamera.polar) + currentCamLiftY;
     camera.position.z = r * Math.cos(currentCamera.azimuth) * cosPolar;
-    camera.lookAt(0, 0.1, 0);
+    camera.lookAt(0, currentLookY, 0);
 
     renderer.render(scene, camera);
   };
@@ -807,12 +935,7 @@ function initThreeScene() {
   animationFrameId = requestAnimationFrame(animate);
 
   resizeObserver = new ResizeObserver(() => {
-    if (!container || !renderer || !camera) return;
-    const w = container.clientWidth || 420;
-    const h = container.clientHeight || 320;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
+    syncRendererSize();
   });
   resizeObserver.observe(container);
 }
@@ -890,7 +1013,7 @@ function onDoubleClick() {
 
 function onWheel(e) {
   e.preventDefault();
-  targetCamera.distance = Math.max(3.0, Math.min(7.2, targetCamera.distance + e.deltaY * 0.0025));
+  targetCamera.distance = Math.max(3.0, Math.min(8.2, targetCamera.distance + e.deltaY * 0.0025));
 }
 
 watch(
@@ -904,6 +1027,7 @@ watch(
   [() => props.letterData, () => props.stepKey],
   ([newLetter]) => {
     computeTargetBoneQuaternions(false);
+    updateMeshAppearance();
     buildMotionTrail(newLetter?.pose3d?.motion || 'none');
     if (
       !props.lockCamera &&
@@ -930,69 +1054,139 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="alphabet-stage">
-    <div class="alphabet-stage-top">
-      <span class="stage-pill">
-        <span class="stage-dot" :class="{ dynamic: letterData.type === 'dynamic' }"></span>
-        {{ letterData.categoryLabel }} · Modelo 3D
-      </span>
-
-      <div class="camera-3d-presets" role="group" aria-label="Ángulos de cámara 3D">
-        <button
-          v-for="(preset, key) in CAMERA_PRESETS"
-          :key="key"
-          type="button"
-          class="camera-3d-btn"
-          :class="{ active: activeCameraPreset === key && !autoRotate }"
-          @click="setCameraPreset(key)"
-        >
-          {{ preset.label }}
-        </button>
-        <button
-          type="button"
-          class="camera-3d-btn"
-          :class="{ active: autoRotate }"
-          @click="toggleAutoRotate"
-        >
-          360°
-        </button>
-        <button
-          type="button"
-          class="camera-3d-btn"
-          @click="toggleFinishMode"
-          title="Cambiar acabado visual de la mano"
-        >
-          {{ finishMode === 'skin' ? 'Escultura' : 'Tono piel' }}
-        </button>
-      </div>
-    </div>
-
-    <div
-      ref="containerRef"
-      class="alphabet-3d-canvas"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
-      @dblclick="onDoubleClick"
-      @wheel="onWheel"
+  <div
+    ref="stageRef"
+    class="alphabet-stage"
+    :class="{ 'is-fullscreen': isFullscreen, 'is-pseudo-fullscreen': isPseudoFullscreen }"
+  >
+    <aside
+      v-if="isFullscreen && $slots['fullscreen-panel'] && showFsPanel"
+      class="fs-side-panel"
+      aria-label="Opciones en pantalla completa"
     >
-      <div v-if="modelLoading" class="model-3d-loading">
-        Cargando escultura 3D…
+      <div class="fs-side-panel-header">
+        <span>// OPCIONES DEL ABECEDARIO LSM</span>
+        <button
+          type="button"
+          class="fs-panel-close"
+          title="Ocultar panel lateral"
+          aria-label="Ocultar panel lateral"
+          @click="toggleFsPanel"
+        >
+          <svg><use href="#i-close"/></svg>
+        </button>
       </div>
-    </div>
+      <div class="fs-side-panel-body">
+        <slot name="fullscreen-panel" />
+      </div>
+    </aside>
 
-    <div v-if="!hideLetterBadge" class="alphabet-letter-watermark">
-      <strong>{{ letterData.letter }}</strong>
-      <span>Letra {{ letterData.name }} · {{ letterData.orientation }}</span>
-    </div>
-    <div v-else class="alphabet-letter-watermark quiz-watermark">
-      <strong>?</strong>
-      <span>Gira la mano 3D para identificarla</span>
-    </div>
+    <div class="fs-stage-main alphabet-stage-main">
+      <div class="alphabet-stage-top">
+        <div class="stage-top-left">
+          <button
+            v-if="isFullscreen && $slots['fullscreen-panel']"
+            type="button"
+            class="camera-3d-btn fs-panel-toggle-btn"
+            :class="{ active: showFsPanel }"
+            @click="toggleFsPanel"
+          >
+            <svg><use href="#i-panel"/></svg>
+            <span>{{ showFsPanel ? 'Ocultar panel' : 'Mostrar opciones' }}</span>
+          </button>
+          <span class="stage-pill">
+            <span class="stage-dot" :class="{ dynamic: letterData.type === 'dynamic' }"></span>
+            {{ letterData.categoryLabel }} · Modelo 3D
+          </span>
+        </div>
 
-    <div class="alphabet-stage-bottom">
-      <span>Arrastra para rotar 360° · Doble clic para centrar · Toca un dedo para resaltarlo</span>
+        <div class="camera-3d-presets" role="group" aria-label="Ángulos y pantalla completa de mano 3D">
+          <button
+            v-for="(preset, key) in CAMERA_PRESETS"
+            :key="key"
+            type="button"
+            class="camera-3d-btn"
+            :class="{ active: activeCameraPreset === key && !autoRotate }"
+            @click="setCameraPreset(key)"
+          >
+            {{ preset.label }}
+          </button>
+          <button
+            type="button"
+            class="camera-3d-btn"
+            :class="{ active: autoRotate }"
+            @click="toggleAutoRotate"
+          >
+            360°
+          </button>
+          <button
+            type="button"
+            class="camera-3d-btn"
+            @click="toggleFinishMode"
+            title="Cambiar acabado visual de la mano"
+          >
+            {{ finishMode === 'skin' ? 'Escultura' : 'Tono piel' }}
+          </button>
+          <button
+            type="button"
+            class="camera-3d-btn fullscreen-3d-btn"
+            :class="{ active: isFullscreen }"
+            :aria-label="isFullscreen ? 'Salir de pantalla completa' : 'Ver modelo 3D en pantalla completa'"
+            :title="isFullscreen ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa (F)'"
+            @click="toggleFullscreen"
+          >
+            <svg><use :href="isFullscreen ? '#i-minimize' : '#i-maximize'"/></svg>
+            <span>{{ isFullscreen ? 'Salir' : 'Pantalla completa' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref="containerRef"
+        class="alphabet-3d-canvas"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+        @dblclick="onDoubleClick"
+        @wheel="onWheel"
+      >
+        <div v-if="modelLoading" class="model-3d-loading">
+          Cargando escultura 3D…
+        </div>
+      </div>
+
+      <div v-if="!hideLetterBadge" class="alphabet-letter-watermark">
+        <strong>{{ letterData.letter }}</strong>
+        <span>Letra {{ letterData.name }} · {{ letterData.orientation }}</span>
+      </div>
+      <div v-else class="alphabet-letter-watermark quiz-watermark">
+        <strong>?</strong>
+        <span>Gira la mano 3D para identificarla</span>
+      </div>
+
+      <div class="alphabet-stage-bottom">
+        <span>Arrastra para rotar 360° · Rueda para zoom · Doble clic para centrar</span>
+        <div v-if="isFullscreen && (showLetterNav || showSpellControls)" class="fullscreen-stage-actions">
+          <template v-if="showLetterNav">
+            <button type="button" class="fs-hud-btn" @click="emit('prev-letter')">
+              <svg><use href="#i-arrow-left"/></svg> Anterior
+            </button>
+            <button type="button" class="fs-hud-btn" @click="emit('next-letter')">
+              Siguiente <svg><use href="#i-arrow"/></svg>
+            </button>
+          </template>
+          <button
+            v-if="showSpellControls"
+            type="button"
+            class="fs-hud-btn primary-fs"
+            @click="emit('toggle-spell-play')"
+          >
+            <svg><use :href="isPlayingSpell ? '#i-pause' : '#i-play'"/></svg>
+            {{ isPlayingSpell ? 'Pausar' : 'Reproducir' }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

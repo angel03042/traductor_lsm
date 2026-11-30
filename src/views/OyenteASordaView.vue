@@ -348,9 +348,139 @@ onBeforeUnmount(() => {
           :playback-status="playbackStatus"
           :playback-speed="playbackSpeed"
           :item-step-key="itemStepKey"
+          :can-play="Boolean(inputText.trim())"
+          :has-queue="Boolean(queueItems.length)"
+          :play-label="playButtonLabel"
           @item-finished="onItemFinished"
           @progress="val => (itemProgress = val)"
-        />
+          @toggle-play="togglePlay"
+          @replay="replaySequence"
+        >
+          <template #fullscreen-panel>
+            <div class="fs-panel-section">
+              <label class="fs-panel-label" for="fs-spanish-input">Mensaje del oyente</label>
+              <textarea
+                id="fs-spanish-input"
+                v-model="inputText"
+                class="fs-textarea"
+                maxlength="180"
+                rows="3"
+                placeholder="Escribe o dicta una frase en español…"
+                @keydown.ctrl.enter.prevent="startFromZero"
+              ></textarea>
+              <div class="fs-panel-btn-row">
+                <button
+                  type="button"
+                  class="fs-hud-btn"
+                  :class="{ 'primary-fs': isListening }"
+                  @click="toggleDictation"
+                >
+                  <svg><use href="#i-mic"/></svg>
+                  {{ isListening ? 'Detener voz' : 'Hablar' }}
+                </button>
+                <button
+                  type="button"
+                  class="fs-hud-btn"
+                  :disabled="!inputText.trim()"
+                  title="Limpiar mensaje"
+                  @click="clearInput"
+                >
+                  <svg><use href="#i-trash"/></svg>
+                </button>
+                <button
+                  type="button"
+                  class="fs-hud-btn primary-fs"
+                  :disabled="!inputText.trim()"
+                  @click="startFromZero"
+                >
+                  <svg><use href="#i-spark"/></svg> Animar
+                </button>
+              </div>
+              <p v-if="micAlert" class="fs-panel-alert">{{ micAlert }}</p>
+            </div>
+
+            <div v-if="wordBlocks.length" class="fs-panel-section">
+              <span class="fs-panel-label">Secuencia en Glosa LSM</span>
+              <div class="fs-chips-wrap">
+                <template v-for="(block, bIdx) in wordBlocks" :key="'fs-' + block.id">
+                  <button
+                    v-if="block.type === 'sign'"
+                    type="button"
+                    class="fs-mini-chip"
+                    :class="{ active: isBlockActive(block, bIdx), passed: isBlockPassed(block, bIdx) }"
+                    @click="jumpToItem(block.startItemIndex)"
+                  >
+                    <small v-if="block.showSourceHint">“{{ block.sourceWord }}” →</small>
+                    {{ block.label }}
+                  </button>
+                  <button
+                    v-else
+                    type="button"
+                    class="fs-mini-chip spell"
+                    :class="{ active: isBlockActive(block, bIdx), passed: isBlockPassed(block, bIdx) }"
+                    @click="jumpToItem(block.startItemIndex)"
+                  >
+                    Deletreo: {{ block.word }}
+                  </button>
+                </template>
+              </div>
+            </div>
+
+            <div class="fs-panel-section">
+              <span class="fs-panel-label">Velocidad y reproducción</span>
+              <div class="fs-chips-wrap">
+                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 0.7 }" @click="playbackSpeed = 0.7">Lento</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 1 }" @click="playbackSpeed = 1">Normal</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 1.4 }" @click="playbackSpeed = 1.4">Rápido</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: loopPlayback }" @click="loopPlayback = !loopPlayback">Bucle</button>
+              </div>
+            </div>
+
+            <div class="fs-panel-section">
+              <span class="fs-panel-label">Frases rápidas</span>
+              <div class="fs-phrases-list">
+                <button
+                  v-for="phrase in QUICK_PHRASES"
+                  :key="'fs-ph-' + phrase"
+                  type="button"
+                  class="fs-phrase-btn"
+                  :class="{ active: inputText.trim() === phrase }"
+                  @click="useQuickPhrase(phrase)"
+                >
+                  {{ phrase }}
+                </button>
+              </div>
+            </div>
+
+            <div class="fs-panel-section">
+              <span class="fs-panel-label">Señas verificadas ({{ LSM_SIGN_LIST.length }})</span>
+              <div class="fs-chips-wrap">
+                <button
+                  v-for="cat in SIGN_CATEGORIES"
+                  :key="'fs-cat-' + cat"
+                  type="button"
+                  class="fs-cat-chip"
+                  :class="{ active: selectedCategory === cat }"
+                  @click="selectedCategory = cat"
+                >
+                  {{ cat }} ({{ categoryCount(cat) }})
+                </button>
+              </div>
+              <div class="fs-chips-wrap fs-signs-scroll">
+                <button
+                  v-for="sign in filteredCatalogSigns"
+                  :key="'fs-sign-' + sign.id"
+                  type="button"
+                  class="fs-mini-chip"
+                  :class="{ active: isActivelyAnimating && currentItem?.signId === sign.id }"
+                  @click="previewCatalogSign(sign)"
+                >
+                  {{ sign.label }}
+                </button>
+              </div>
+            </div>
+          </template>
+        </AvatarLsmViewer>
 
         <!-- Línea de tiempo sincronizada en Glosa LSM -->
         <div class="avatar-timeline-wrap">

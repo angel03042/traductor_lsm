@@ -364,8 +364,73 @@ onBeforeUnmount(() => {
           <HandAlphabetSvg
             :letter-data="currentLetter"
             :active-finger="activeFingerId"
+            :show-letter-nav="true"
             @select-finger="id => (activeFingerId = id)"
-          />
+            @prev-letter="prevLetter"
+            @next-letter="nextLetter"
+          >
+            <template #fullscreen-panel>
+              <div class="fs-panel-section">
+                <span class="fs-panel-label">Filtrar letras</span>
+                <div class="fs-chips-wrap">
+                  <button type="button" class="fs-cat-chip" :class="{ active: filterMode === 'all' }" @click="filterMode = 'all'">Todas ({{ letters.length }})</button>
+                  <button type="button" class="fs-cat-chip" :class="{ active: filterMode === 'static' }" @click="filterMode = 'static'">Estáticas</button>
+                  <button type="button" class="fs-cat-chip" :class="{ active: filterMode === 'dynamic' }" @click="filterMode = 'dynamic'">Con movimiento</button>
+                </div>
+                <div class="fs-letters-grid">
+                  <button
+                    v-for="item in filteredLetters"
+                    :key="'fs-exp-' + item.letter"
+                    type="button"
+                    class="fs-letter-key"
+                    :class="{ active: item.letter === currentLetter.letter, learned: learnedLetters.includes(item.letter) }"
+                    @click="selectLetter(item.letter)"
+                  >
+                    {{ item.letter }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="fs-panel-section">
+                <span class="fs-panel-label">Inspector de dedos</span>
+                <div class="fs-chips-wrap">
+                  <button
+                    v-for="finger in currentLetter.fingers"
+                    :key="'fs-f-' + finger.id"
+                    type="button"
+                    class="fs-mini-chip"
+                    :class="{ active: activeFingerId === finger.id }"
+                    @click="activeFingerId = activeFingerId === finger.id ? '' : finger.id"
+                  >
+                    {{ finger.label }}
+                  </button>
+                </div>
+                <p class="fs-panel-note">
+                  {{
+                    activeFingerId
+                      ? currentLetter.fingers.find(f => f.id === activeFingerId)?.detail
+                      : currentLetter.summary
+                  }}
+                </p>
+              </div>
+
+              <div class="fs-panel-section">
+                <span class="fs-panel-label">Cómo hacer la letra {{ currentLetter.letter }}</span>
+                <p v-for="(step, idx) in currentLetter.steps" :key="'fs-st-' + idx" class="fs-panel-step">
+                  <strong>0{{ idx + 1 }}.</strong> {{ step }}
+                </p>
+                <button
+                  type="button"
+                  class="fs-hud-btn"
+                  :class="{ 'primary-fs': isCurrentLearned }"
+                  @click="toggleLearned(currentLetter.letter)"
+                >
+                  <svg><use href="#i-check"/></svg>
+                  {{ isCurrentLearned ? 'Letra aprendida' : 'Marcar como aprendida' }}
+                </button>
+              </div>
+            </template>
+          </HandAlphabetSvg>
 
           <div class="finger-inspector">
             <span class="eyebrow">INSPECTOR DE DEDOS (TOCA UNO PARA RESALTARLO EN 3D)</span>
@@ -476,8 +541,65 @@ onBeforeUnmount(() => {
           :lock-camera="true"
           :transition-ms="spellTransitionMs"
           :step-key="spellStepKey"
+          :show-spell-controls="Boolean(normalizedSpellSequence.length)"
+          :is-playing-spell="isPlayingSpell"
           @select-finger="id => (activeFingerId = id)"
-        />
+          @toggle-spell-play="toggleSpellPlayback"
+        >
+          <template #fullscreen-panel>
+            <div class="fs-panel-section">
+              <label class="fs-panel-label" for="fs-spell-word-input">Palabra a deletrear</label>
+              <input
+                id="fs-spell-word-input"
+                v-model="spellInput"
+                class="fs-text-input"
+                type="text"
+                maxlength="24"
+                placeholder="Ej. HOLA"
+                autocomplete="off"
+                @input="onSpellInputChange"
+              >
+              <button
+                type="button"
+                class="fs-hud-btn primary-fs"
+                :disabled="!normalizedSpellSequence.length"
+                @click="toggleSpellPlayback"
+              >
+                <svg><use :href="isPlayingSpell ? '#i-pause' : '#i-play'"/></svg>
+                {{ isPlayingSpell ? 'Pausar deletreo' : 'Reproducir deletreo' }}
+              </button>
+            </div>
+
+            <div class="fs-panel-section">
+              <span class="fs-panel-label">Velocidad y bucle</span>
+              <div class="fs-chips-wrap">
+                <button type="button" class="fs-mini-chip" :class="{ active: spellSpeedMs === 1800 }" @click="changeSpellSpeed(1800)">Lento</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: spellSpeedMs === 1200 }" @click="changeSpellSpeed(1200)">Normal</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: spellSpeedMs === 700 }" @click="changeSpellSpeed(700)">Rápido</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: spellLoop }" @click="spellLoop = !spellLoop">Bucle</button>
+              </div>
+            </div>
+
+            <div v-if="normalizedSpellSequence.length" class="fs-panel-section">
+              <span class="fs-panel-label">Secuencia de letras ({{ spellIndex + 1 }}/{{ normalizedSpellSequence.length }})</span>
+              <div class="fs-letters-grid">
+                <button
+                  v-for="(char, idx) in normalizedSpellSequence"
+                  :key="'fs-sp-' + idx + '-' + char"
+                  type="button"
+                  class="fs-letter-key"
+                  :class="{ active: idx === spellIndex, learned: idx < spellIndex }"
+                  @click="selectSpellIndex(idx)"
+                >
+                  {{ char }}
+                </button>
+              </div>
+              <p class="fs-panel-note">
+                <strong>Letra {{ currentSpellLetterData.letter }}:</strong> {{ currentSpellLetterData.summary }}
+              </p>
+            </div>
+          </template>
+        </HandAlphabetSvg>
 
         <div class="spell-timeline-wrap">
           <div class="progress-track spell-progress-track">
@@ -585,7 +707,37 @@ onBeforeUnmount(() => {
           :active-finger="activeFingerId"
           :hide-letter-badge="!quizAnswered"
           @select-finger="id => (activeFingerId = id)"
-        />
+        >
+          <template #fullscreen-panel>
+            <div class="fs-panel-section">
+              <span class="fs-panel-label">Reto · Racha {{ quizStreak }} ({{ quizScore }}/{{ quizTotal }})</span>
+              <p class="fs-panel-note">{{ quizTarget.summary }}</p>
+              <div class="fs-phrases-list">
+                <button
+                  v-for="opt in quizOptions"
+                  :key="'fs-q-' + opt.letter"
+                  type="button"
+                  class="fs-phrase-btn"
+                  :class="{
+                    active: quizAnswered && opt.letter === quizTarget.letter,
+                    wrong: quizAnswered && quizSelected === opt.letter && opt.letter !== quizTarget.letter
+                  }"
+                  :disabled="quizAnswered"
+                  @click="answerQuiz(opt.letter)"
+                >
+                  <strong>{{ opt.letter }}</strong> · Letra {{ opt.name }}
+                </button>
+              </div>
+              <p v-if="quizAnswered" class="fs-panel-note">
+                <strong>{{ quizSelected === quizTarget.letter ? 'Correcto:' : 'Respuesta:' }}</strong>
+                Letra {{ quizTarget.letter }} ({{ quizTarget.name }}). {{ quizTarget.tip }}
+              </p>
+              <button type="button" class="fs-hud-btn primary-fs" @click="generateQuizQuestion">
+                <svg><use href="#i-refresh"/></svg> Siguiente letra
+              </button>
+            </div>
+          </template>
+        </HandAlphabetSvg>
       </div>
 
       <div class="translation-card alphabet-info-card">
