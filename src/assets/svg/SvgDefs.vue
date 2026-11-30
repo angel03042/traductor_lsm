@@ -29,6 +29,9 @@
       <symbol id="i-frame" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M16 21h5v-5"/><circle cx="12" cy="9" r="3"/><path d="M6 18c0-6 12-6 12 0"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
       <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></symbol>
+      <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></symbol>
+      <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M3 16h5v5M21 16h-5v5"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     </defs>
   </svg>

@@ -11,6 +11,7 @@ import {
   letterPoseToAvatarHandshape,
   letterPoseToArmTarget
 } from '@/data/lsmAvatarSigns.js';
+import { useStageFullscreen } from '@/utils/useStageFullscreen.js';
 
 const props = defineProps({
   currentItem: {
@@ -28,17 +29,52 @@ const props = defineProps({
   itemStepKey: {
     type: Number,
     default: 0
+  },
+  canPlay: {
+    type: Boolean,
+    default: false
+  },
+  hasQueue: {
+    type: Boolean,
+    default: false
+  },
+  playLabel: {
+    type: String,
+    default: 'Reproducir señas'
   }
 });
 
-const emit = defineEmits(['item-finished', 'progress']);
+const emit = defineEmits(['item-finished', 'progress', 'toggle-play', 'replay']);
 
+const stageRef = ref(null);
 const containerRef = ref(null);
 const modelLoading = ref(true);
 const modelReady = ref(false);
 const modelError = ref('');
 const isEntering = ref(false);
 const activeCameraPreset = ref('front');
+
+function syncRendererSize() {
+  const container = containerRef.value;
+  if (!container || !renderer || !camera) return;
+  const w = container.clientWidth || 460;
+  const h = container.clientHeight || 400;
+  canvasAspect = w / Math.max(1, h);
+  camera.aspect = canvasAspect;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+const { isFullscreen, isPseudoFullscreen, toggleFullscreen } = useStageFullscreen(
+  stageRef,
+  syncRendererSize
+);
+const showFsPanel = ref(true);
+
+function toggleFsPanel() {
+  showFsPanel.value = !showFsPanel.value;
+  requestAnimationFrame(syncRendererSize);
+}
 
 const CAMERA_PRESETS = {
   front: { azimuth: 0, polar: 0.04, distance: 1.24, targetX: 0, targetY: 1.43, label: 'Frente' },
@@ -1108,13 +1144,7 @@ function initThreeScene() {
   );
 
   resizeObserver = new ResizeObserver(() => {
-    if (!container || !renderer || !camera) return;
-    const w = container.clientWidth || 460;
-    const h = container.clientHeight || 400;
-    canvasAspect = w / Math.max(1, h);
-    camera.aspect = canvasAspect;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
+    syncRendererSize();
   });
   resizeObserver.observe(container);
 
@@ -1136,9 +1166,10 @@ function animate(now) {
   currentCamera.targetX = lerp(currentCamera.targetX, targetCamera.targetX, camFactor);
   currentCamera.targetY = lerp(currentCamera.targetY, targetCamera.targetY, camFactor);
 
-  // Compensar distancia en pantallas estrechas (móvil) para que brazos y manos no se corten
-  const aspectBoost = canvasAspect < 1.12 ? Math.min(1.42, 1.12 / Math.max(0.72, canvasAspect)) : 1;
-  const effectiveDist = currentCamera.distance * aspectBoost;
+  // Compensar distancia en pantallas estrechas y alejar ligeramente en pantalla completa para no verse demasiado encima
+  const aspectBoost = canvasAspect < 1.12 ? Math.min(1.62, 1.12 / Math.max(0.56, canvasAspect)) : 1;
+  const fsZoomBoost = isFullscreen.value ? 1.08 : 1;
+  const effectiveDist = currentCamera.distance * aspectBoost * fsZoomBoost;
 
   const cosP = Math.cos(currentCamera.polar);
   camera.position.set(
@@ -1332,6 +1363,16 @@ function onPointerUp(e) {
   e.currentTarget.releasePointerCapture?.(e.pointerId);
 }
 
+function onWheel(e) {
+  e.preventDefault();
+  activeCameraPreset.value = 'custom';
+  targetCamera.distance = clamp(targetCamera.distance + e.deltaY * 0.0012, 0.78, 1.85);
+}
+
+function onDoubleClick() {
+  setCameraPreset('front');
+}
+
 // Al iniciar un paso nuevo (o reiniciar desde cero), capturamos puente suave y arrancamos en 0 ms
 watch(
   [() => props.currentItem, () => props.itemStepKey],
@@ -1400,50 +1441,130 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="avatar-3d-stage" :class="{ 'avatar-ready': modelReady, 'avatar-entering': isEntering }">
-    <div
-      ref="containerRef"
-      class="avatar-3d-canvas-host"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
-    ></div>
-
-    <div v-if="modelLoading" class="avatar-3d-loader">
-      <span class="status-dot"></span> Cargando avatar humano 3D…
-    </div>
-    <div v-else-if="modelError" class="avatar-3d-loader error">
-      {{ modelError }}
-    </div>
-
-    <div class="avatar-3d-top-hud">
-      <span class="avatar-mode-pill">
-        <span class="status-dot" :class="{ muted: playbackStatus !== 'playing' && !isEntering }"></span>
-        {{ activeBadge.mode }}
-      </span>
-      <div class="avatar-cam-presets" role="group" aria-label="Ángulo de cámara 3D">
+  <div
+    ref="stageRef"
+    class="avatar-3d-stage"
+    :class="{
+      'avatar-ready': modelReady,
+      'avatar-entering': isEntering,
+      'is-fullscreen': isFullscreen,
+      'is-pseudo-fullscreen': isPseudoFullscreen
+    }"
+  >
+    <aside
+      v-if="isFullscreen && $slots['fullscreen-panel'] && showFsPanel"
+      class="fs-side-panel"
+      aria-label="Controles de frase y señas en pantalla completa"
+    >
+      <div class="fs-side-panel-header">
+        <span>// MENSAJE Y SEÑAS LSM</span>
         <button
-          v-for="(preset, key) in CAMERA_PRESETS"
-          :key="key"
           type="button"
-          class="cam-pill"
-          :class="{ active: activeCameraPreset === key }"
-          @click="setCameraPreset(key)"
+          class="fs-panel-close"
+          title="Ocultar panel lateral"
+          aria-label="Ocultar panel lateral"
+          @click="toggleFsPanel"
         >
-          {{ preset.label }}
+          <svg><use href="#i-close"/></svg>
         </button>
       </div>
-    </div>
-
-    <div class="avatar-3d-bottom-hud">
-      <div class="avatar-sign-caption">
-        <strong>{{ activeBadge.title }}</strong>
-        <span>{{ activeBadge.detail }}</span>
+      <div class="fs-side-panel-body">
+        <slot name="fullscreen-panel" />
       </div>
-      <span class="avatar-expression-pill">
-        Expresión: {{ activeBadge.expression }}
-      </span>
+    </aside>
+
+    <div class="fs-stage-main avatar-stage-main">
+      <div
+        ref="containerRef"
+        class="avatar-3d-canvas-host"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+        @dblclick="onDoubleClick"
+        @wheel="onWheel"
+      ></div>
+
+      <div v-if="modelLoading" class="avatar-3d-loader">
+        <span class="status-dot"></span> Cargando avatar humano 3D…
+      </div>
+      <div v-else-if="modelError" class="avatar-3d-loader error">
+        {{ modelError }}
+      </div>
+
+      <div class="avatar-3d-top-hud">
+        <div class="stage-top-left">
+          <button
+            v-if="isFullscreen && $slots['fullscreen-panel']"
+            type="button"
+            class="cam-pill fs-panel-toggle-btn"
+            :class="{ active: showFsPanel }"
+            @click="toggleFsPanel"
+          >
+            <svg><use href="#i-panel"/></svg>
+            <span>{{ showFsPanel ? 'Ocultar panel' : 'Escribir frase / Opciones' }}</span>
+          </button>
+          <span class="avatar-mode-pill">
+            <span class="status-dot" :class="{ muted: playbackStatus !== 'playing' && !isEntering }"></span>
+            {{ activeBadge.mode }}
+          </span>
+        </div>
+        <div class="avatar-cam-presets" role="group" aria-label="Ángulo de cámara y pantalla completa 3D">
+          <button
+            v-for="(preset, key) in CAMERA_PRESETS"
+            :key="key"
+            type="button"
+            class="cam-pill"
+            :class="{ active: activeCameraPreset === key }"
+            @click="setCameraPreset(key)"
+          >
+            {{ preset.label }}
+          </button>
+          <button
+            type="button"
+            class="cam-pill fullscreen-3d-btn"
+            :class="{ active: isFullscreen }"
+            :aria-label="isFullscreen ? 'Salir de pantalla completa' : 'Ver avatar 3D en pantalla completa'"
+            :title="isFullscreen ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa (F)'"
+            @click="toggleFullscreen"
+          >
+            <svg><use :href="isFullscreen ? '#i-minimize' : '#i-maximize'"/></svg>
+            <span>{{ isFullscreen ? 'Salir' : 'Pantalla completa' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="avatar-3d-bottom-hud">
+        <div class="avatar-sign-caption">
+          <strong>{{ activeBadge.title }}</strong>
+          <span>{{ activeBadge.detail }}</span>
+        </div>
+        <div class="avatar-hud-right-group">
+          <div v-if="isFullscreen" class="fullscreen-stage-actions">
+            <button
+              type="button"
+              class="fs-hud-btn primary-fs"
+              :disabled="!canPlay"
+              @click="emit('toggle-play')"
+            >
+              <svg><use :href="playbackStatus === 'playing' ? '#i-pause' : '#i-play'"/></svg>
+              {{ playLabel }}
+            </button>
+            <button
+              type="button"
+              class="fs-hud-btn"
+              :disabled="!hasQueue"
+              title="Repetir frase desde el inicio"
+              @click="emit('replay')"
+            >
+              <svg><use href="#i-refresh"/></svg> Repetir
+            </button>
+          </div>
+          <span class="avatar-expression-pill">
+            Expresión: {{ activeBadge.expression }}
+          </span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
