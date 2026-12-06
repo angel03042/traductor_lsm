@@ -3251,7 +3251,8 @@ dialog p {
    MODO PANTALLA COMPLETA CON PANEL LATERAL INTERACTIVO
    ========================================================= */
 .fullscreen-3d-btn,
-.fs-panel-toggle-btn {
+.fs-panel-toggle-btn,
+.voice-hud-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -3261,10 +3262,60 @@ dialog p {
   color: var(--volt);
 }
 .fullscreen-3d-btn svg,
-.fs-panel-toggle-btn svg {
+.fs-panel-toggle-btn svg,
+.voice-hud-btn svg {
   width: 13px;
   height: 13px;
   stroke-width: 2;
+}
+.voice-hud-btn.speaking {
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.75);
+}
+.voice-toggle-btn.active {
+  background: var(--violet-soft);
+  border-color: var(--violet);
+  color: var(--ink);
+  font-weight: 700;
+}
+.voice-toggle-btn.active svg {
+  color: var(--violet);
+}
+.voice-toggle-btn.speaking {
+  background: var(--volt);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--violet);
+}
+.voice-toggle-btn.speaking svg {
+  color: var(--ink);
+}
+.avatar-playback-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.voice-select-compact {
+  height: 30px;
+  max-width: 195px;
+  padding: 0 8px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.fs-voice-select {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #14141d;
+  color: #f4f4f5;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 .fullscreen-3d-btn:hover {
   background: rgba(220, 255, 80, 0.16);
