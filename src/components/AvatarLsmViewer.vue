@@ -41,10 +41,30 @@ const props = defineProps({
   playLabel: {
     type: String,
     default: 'Reproducir señas'
+  },
+  ttsSupported: {
+    type: Boolean,
+    default: false
+  },
+  voiceEnabled: {
+    type: Boolean,
+    default: false
+  },
+  voiceSpeaking: {
+    type: Boolean,
+    default: false
+  },
+  voiceLevel: {
+    type: Number,
+    default: 0
+  },
+  voiceStatusLabel: {
+    type: String,
+    default: 'Voz'
   }
 });
 
-const emit = defineEmits(['item-finished', 'progress', 'toggle-play', 'replay']);
+const emit = defineEmits(['item-finished', 'progress', 'toggle-play', 'replay', 'toggle-voice']);
 
 const stageRef = ref(null);
 const containerRef = ref(null);
@@ -1314,6 +1334,21 @@ function animate(now) {
     currentSpine.pitch = smoothDamp(currentSpine.pitch, desiredSpine.pitch, spineVel, 'pitch', 0.24, dt);
     currentSpine.yaw = smoothDamp(currentSpine.yaw, desiredSpine.yaw, spineVel, 'yaw', 0.24, dt);
 
+    // Sincronización labial acústica real guiada por la envolvente de la voz neuronal femenina
+    if (props.voiceEnabled) {
+      if (props.voiceSpeaking) {
+        const lvl = clamp(props.voiceLevel || 0, 0, 1);
+        const cadence = 0.5 + 0.5 * Math.sin(now * 0.019);
+        visemeWeights = {
+          viseme_aa: lvl * (0.44 + 0.22 * cadence),
+          viseme_O: lvl * (0.34 - 0.14 * cadence),
+          viseme_E: lvl * 0.22
+        };
+      } else {
+        visemeWeights = {};
+      }
+    }
+
     const breathWave = Math.sin(now * 0.0021);
     applyTorsoAndHead(currentHead, currentSpine, breathWave);
     avatarRoot.updateMatrixWorld(true);
@@ -1519,6 +1554,18 @@ onBeforeUnmount(() => {
             @click="setCameraPreset(key)"
           >
             {{ preset.label }}
+          </button>
+          <button
+            v-if="ttsSupported"
+            type="button"
+            class="cam-pill voice-hud-btn"
+            :class="{ active: voiceEnabled, speaking: voiceEnabled && voiceSpeaking }"
+            :aria-pressed="voiceEnabled ? 'true' : 'false'"
+            :title="voiceEnabled ? 'Voz neuronal activada (pulsa para silenciar)' : 'Activar voz neuronal femenina'"
+            @click="emit('toggle-voice')"
+          >
+            <svg><use :href="voiceEnabled ? '#i-volume' : '#i-volume-off'"/></svg>
+            <span>{{ voiceEnabled ? voiceStatusLabel : 'Sin voz' }}</span>
           </button>
           <button
             type="button"

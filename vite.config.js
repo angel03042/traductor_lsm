@@ -104,7 +104,10 @@ export default defineConfig(({ mode }) => ({
   ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@vits-piper': fileURLToPath(
+        new URL('./node_modules/@diffusionstudio/vits-web/dist/piper-DeOu3H9E.js', import.meta.url)
+      )
     }
   },
   server: {
@@ -120,5 +123,8 @@ export default defineConfig(({ mode }) => ({
   },
   preview: {
     headers: SECURITY_HEADERS
+  },
+  worker: {
+    format: 'es'
   }
 }))

@@ -7,7 +7,24 @@ import {
   QUICK_PHRASES,
   translateSpanishToLsmQueue
 } from '@/data/lsmAvatarSigns.js';
+import { useAvatarSpeech } from '@/utils/useAvatarSpeech.js';
 import { toast } from '@/data/store.js';
+
+const {
+  ttsSupported,
+  voiceEnabled,
+  voiceButtonStatus,
+  isVoiceSpeaking,
+  voiceLevel,
+  unlockAudio,
+  isItemAudioCached,
+  prefetchQueueItems,
+  prepareItemAudio,
+  speakItemNow,
+  toggleVoiceEnabled,
+  updateActiveSpeed,
+  cancelSpeech
+} = useAvatarSpeech();
 
 const inputText = ref('Hola, ¿cómo estás?');
 const lastBuiltText = ref('');
@@ -23,10 +40,13 @@ const selectedCategory = ref('Todas');
 const activeIndex = ref(0);
 // 'idle' | 'playing' | 'paused' | 'finished'
 const playbackStatus = ref('idle');
+const isWaitingVoiceStart = ref(false);
 const loopPlayback = ref(false);
 const playbackSpeed = ref(1);
 const itemStepKey = ref(0);
 const itemProgress = ref(0);
+let playStartToken = 0;
+let prefetchTimer = null;
 
 // Web Speech API (reconocimiento de voz local del navegador)
 const SpeechRecognitionCtor =
@@ -76,6 +96,7 @@ const stageProgressLabel = computed(() => {
 });
 
 const playButtonLabel = computed(() => {
+  if (isWaitingVoiceStart.value) return 'Preparando voz…';
   if (playbackStatus.value === 'playing') return 'Pausar';
   if (playbackStatus.value === 'paused') return 'Reanudar';
   return 'Reproducir señas';
@@ -138,46 +159,146 @@ function syncQueueOnly() {
   itemProgress.value = 0;
 }
 
-function startFromZero() {
+function scheduleQueuePrefetch(immediate = false) {
+  clearTimeout(prefetchTimer);
+  if (!voiceEnabled.value || !queueItems.value.length) return;
+  if (immediate) {
+    prefetchQueueItems(queueItems.value);
+    return;
+  }
+  prefetchTimer = setTimeout(() => {
+    prefetchQueueItems(queueItems.value);
+  }, 180);
+}
+
+function onToggleVoice() {
+  unlockAudio();
+  toggleVoiceEnabled();
+  if (voiceEnabled.value) {
+    scheduleQueuePrefetch(true);
+    if (playbackStatus.value === 'playing' && currentItem.value) {
+      const forceLetter =
+        currentItem.value.type === 'letter' && currentItem.value.letterIndex > 0;
+      speakItemNow(currentItem.value, playbackSpeed.value, forceLetter);
+    }
+  } else if (isWaitingVoiceStart.value) {
+    playStartToken++;
+    isWaitingVoiceStart.value = false;
+    if (queueItems.value.length) {
+      activeIndex.value = 0;
+      itemProgress.value = 0;
+      playbackStatus.value = 'playing';
+      itemStepKey.value++;
+    }
+  }
+}
+
+function setPlaybackSpeed(speed) {
+  playbackSpeed.value = speed;
+  updateActiveSpeed(speed);
+}
+
+async function startFromZero() {
+  const myToken = ++playStartToken;
+  clearTimeout(prefetchTimer);
+  unlockAudio();
   syncQueueOnly();
+
   if (!queueItems.value.length) {
+    isWaitingVoiceStart.value = false;
+    cancelSpeech();
     playbackStatus.value = 'idle';
     return;
   }
+
+  const firstItem = queueItems.value[0];
+  prefetchQueueItems(queueItems.value);
+
+  if (voiceEnabled.value && !isItemAudioCached(firstItem)) {
+    cancelSpeech();
+    playbackStatus.value = 'idle';
+    isWaitingVoiceStart.value = true;
+    await prepareItemAudio(firstItem);
+    if (myToken !== playStartToken) return;
+    isWaitingVoiceStart.value = false;
+  } else {
+    isWaitingVoiceStart.value = false;
+  }
+
   activeIndex.value = 0;
   itemProgress.value = 0;
   playbackStatus.value = 'playing';
   itemStepKey.value++;
+  speakItemNow(firstItem, playbackSpeed.value);
 }
 
-function onItemFinished() {
+async function onItemFinished() {
   if (playbackStatus.value !== 'playing' || !queueItems.value.length) return;
+
   if (activeIndex.value < queueItems.value.length - 1) {
-    activeIndex.value++;
+    const nextIdx = activeIndex.value + 1;
+    const nextItem = queueItems.value[nextIdx];
+    if (voiceEnabled.value && !isItemAudioCached(nextItem)) {
+      const myToken = ++playStartToken;
+      await prepareItemAudio(nextItem);
+      if (myToken !== playStartToken || playbackStatus.value !== 'playing') return;
+    }
+    activeIndex.value = nextIdx;
     itemProgress.value = 0;
     itemStepKey.value++;
+    speakItemNow(nextItem, playbackSpeed.value);
   } else if (loopPlayback.value) {
+    const firstItem = queueItems.value[0];
+    if (voiceEnabled.value && !isItemAudioCached(firstItem)) {
+      const myToken = ++playStartToken;
+      await prepareItemAudio(firstItem);
+      if (myToken !== playStartToken || playbackStatus.value !== 'playing') return;
+    }
     activeIndex.value = 0;
     itemProgress.value = 0;
     itemStepKey.value++;
+    speakItemNow(firstItem, playbackSpeed.value);
   } else {
     playbackStatus.value = 'finished';
     itemProgress.value = 1;
   }
 }
 
-function togglePlay() {
+async function togglePlay() {
   const clean = inputText.value.trim();
   if (!clean) return;
 
+  if (isWaitingVoiceStart.value) {
+    playStartToken++;
+    isWaitingVoiceStart.value = false;
+    cancelSpeech();
+    playbackStatus.value = 'idle';
+    return;
+  }
+
   if (playbackStatus.value === 'playing') {
+    playStartToken++;
+    cancelSpeech();
     playbackStatus.value = 'paused';
     return;
   }
 
   // Si está pausado y el texto no cambió, reanuda exactamente donde se quedó
   if (playbackStatus.value === 'paused' && clean === lastBuiltText.value && queueItems.value.length) {
+    const myToken = ++playStartToken;
+    unlockAudio();
+    const item = currentItem.value;
+    const forceLetter = item?.type === 'letter' && item.letterIndex > 0;
+    if (voiceEnabled.value && item && !isItemAudioCached(item, forceLetter)) {
+      isWaitingVoiceStart.value = true;
+      await prepareItemAudio(item, forceLetter);
+      if (myToken !== playStartToken) return;
+      isWaitingVoiceStart.value = false;
+    }
     playbackStatus.value = 'playing';
+    if (item) {
+      speakItemNow(item, playbackSpeed.value, forceLetter);
+    }
     return;
   }
 
@@ -189,12 +310,29 @@ function replaySequence() {
   startFromZero();
 }
 
-function jumpToItem(idx) {
-  if (!queueItems.value.length) return;
+async function jumpToItem(idx, forceLetter = false) {
+  if (!queueItems.value.length || !queueItems.value[idx]) return;
+  const myToken = ++playStartToken;
+  unlockAudio();
+
+  const targetItem = queueItems.value[idx];
+  prefetchQueueItems(queueItems.value.slice(idx));
+
+  if (voiceEnabled.value && !isItemAudioCached(targetItem, forceLetter)) {
+    cancelSpeech();
+    isWaitingVoiceStart.value = true;
+    await prepareItemAudio(targetItem, forceLetter);
+    if (myToken !== playStartToken) return;
+    isWaitingVoiceStart.value = false;
+  } else {
+    isWaitingVoiceStart.value = false;
+  }
+
   activeIndex.value = idx;
   itemProgress.value = 0;
   playbackStatus.value = 'playing';
   itemStepKey.value++;
+  speakItemNow(targetItem, playbackSpeed.value, forceLetter);
 }
 
 function useQuickPhrase(phrase) {
@@ -205,12 +343,17 @@ function useQuickPhrase(phrase) {
 
 function previewCatalogSign(sign) {
   stopDictation();
-  inputText.value = sign.label;
+  const cleanLabel = sign.label.includes('/') ? sign.label.split('/')[0].trim() : sign.label;
+  inputText.value = cleanLabel;
   startFromZero();
 }
 
 function clearInput() {
+  playStartToken++;
+  clearTimeout(prefetchTimer);
+  isWaitingVoiceStart.value = false;
   stopDictation();
+  cancelSpeech();
   inputText.value = '';
   lastBuiltText.value = '';
   queueItems.value = [];
@@ -239,7 +382,11 @@ function stopDictation() {
 }
 
 function toggleDictation() {
+  playStartToken++;
+  isWaitingVoiceStart.value = false;
   micAlert.value = '';
+  unlockAudio();
+  cancelSpeech();
   if (!speechSupported) {
     micAlert.value =
       'Tu navegador no soporta dictado por voz (Web Speech API). Puedes probar en Chrome/Edge o escribir directamente.';
@@ -309,15 +456,21 @@ function toggleDictation() {
 // Mantener SIEMPRE sincronizado el mensaje del oyente con la secuencia debajo del modelo 3D
 watch(inputText, val => {
   if (val.trim() !== lastBuiltText.value) {
+    playStartToken++;
+    isWaitingVoiceStart.value = false;
+    cancelSpeech();
     playbackStatus.value = 'idle';
     syncQueueOnly();
+    scheduleQueuePrefetch(false);
   }
 });
 
-// Preparar glosa inicial en espera (el avatar entra saludando y queda listo en 0 %)
+// Preparar glosa inicial en espera y pre-sintetizar en segundo plano la frase por defecto
 syncQueueOnly();
+scheduleQueuePrefetch(true);
 
 onBeforeUnmount(() => {
+  clearTimeout(prefetchTimer);
   stopDictation();
 });
 </script>
@@ -351,10 +504,16 @@ onBeforeUnmount(() => {
           :can-play="Boolean(inputText.trim())"
           :has-queue="Boolean(queueItems.length)"
           :play-label="playButtonLabel"
+          :tts-supported="ttsSupported"
+          :voice-enabled="voiceEnabled"
+          :voice-speaking="isVoiceSpeaking"
+          :voice-level="voiceLevel"
+          :voice-status-label="voiceButtonStatus"
           @item-finished="onItemFinished"
           @progress="val => (itemProgress = val)"
           @toggle-play="togglePlay"
           @replay="replaySequence"
+          @toggle-voice="onToggleVoice"
         >
           <template #fullscreen-panel>
             <div class="fs-panel-section">
@@ -427,12 +586,21 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="fs-panel-section">
-              <span class="fs-panel-label">Velocidad y reproducción</span>
+              <span class="fs-panel-label">Velocidad, bucle y voz IA</span>
               <div class="fs-chips-wrap">
-                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 0.7 }" @click="playbackSpeed = 0.7">Lento</button>
-                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 1 }" @click="playbackSpeed = 1">Normal</button>
-                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 1.4 }" @click="playbackSpeed = 1.4">Rápido</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 0.7 }" @click="setPlaybackSpeed(0.7)">Lento</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 1 }" @click="setPlaybackSpeed(1)">Normal</button>
+                <button type="button" class="fs-mini-chip" :class="{ active: playbackSpeed === 1.4 }" @click="setPlaybackSpeed(1.4)">Rápido</button>
                 <button type="button" class="fs-mini-chip" :class="{ active: loopPlayback }" @click="loopPlayback = !loopPlayback">Bucle</button>
+                <button
+                  v-if="ttsSupported"
+                  type="button"
+                  class="fs-mini-chip"
+                  :class="{ active: voiceEnabled }"
+                  @click="onToggleVoice"
+                >
+                  {{ voiceButtonStatus }}
+                </button>
               </div>
             </div>
 
@@ -542,7 +710,7 @@ onBeforeUnmount(() => {
                       active: isSpellLetterActive(block, lIdx),
                       passed: isSpellLetterPassed(block, lIdx)
                     }"
-                    @click="jumpToItem(block.startItemIndex + lIdx)"
+                    @click="jumpToItem(block.startItemIndex + lIdx, true)"
                   >
                     {{ ch }}
                   </button>
@@ -555,7 +723,7 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <!-- Controles de reproducción -->
+        <!-- Controles de reproducción y voz opcional -->
         <div class="avatar-playback-bar">
           <div class="avatar-playback-primary">
             <button
@@ -576,14 +744,27 @@ onBeforeUnmount(() => {
             >
               <svg><use href="#i-refresh"/></svg> Repetir
             </button>
+            <button
+              v-if="ttsSupported"
+              type="button"
+              class="button secondary voice-toggle-btn"
+              :class="{ active: voiceEnabled, speaking: voiceEnabled && isVoiceSpeaking }"
+              :aria-pressed="voiceEnabled ? 'true' : 'false'"
+              :title="voiceEnabled ? 'Voz neuronal femenina activa (pulsa para silenciar)' : 'Activar voz neuronal femenina'"
+              @click="onToggleVoice"
+            >
+              <svg><use :href="voiceEnabled ? '#i-volume' : '#i-volume-off'"/></svg>
+              {{ voiceButtonStatus }}
+            </button>
           </div>
 
-          <div class="spell-speed-group" role="group" aria-label="Velocidad del avatar">
+          <div class="avatar-playback-right">
+            <div class="spell-speed-group" role="group" aria-label="Velocidad del avatar">
             <button
               type="button"
               class="filter-chip"
               :class="{ active: playbackSpeed === 0.7 }"
-              @click="playbackSpeed = 0.7"
+              @click="setPlaybackSpeed(0.7)"
             >
               Lento
             </button>
@@ -591,7 +772,7 @@ onBeforeUnmount(() => {
               type="button"
               class="filter-chip"
               :class="{ active: playbackSpeed === 1 }"
-              @click="playbackSpeed = 1"
+              @click="setPlaybackSpeed(1)"
             >
               Normal
             </button>
@@ -599,7 +780,7 @@ onBeforeUnmount(() => {
               type="button"
               class="filter-chip"
               :class="{ active: playbackSpeed === 1.4 }"
-              @click="playbackSpeed = 1.4"
+              @click="setPlaybackSpeed(1.4)"
             >
               Rápido
             </button>
@@ -611,6 +792,7 @@ onBeforeUnmount(() => {
             >
               Bucle
             </button>
+            </div>
           </div>
         </div>
       </section>
